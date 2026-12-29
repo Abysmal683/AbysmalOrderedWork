@@ -20,7 +20,7 @@ The same piece can be represented in four places:
 
 1. `EquipmentEffectivePlan` (the resolved plan).
 2. `EquipmentCatalogSnapshot` (valid cells and footprints).
-3. `PawnWorkOrder.equipmentOverrides` (Ordered Work forced cells).
+3. `PawnWorkOrder.equipmentOverrides` (Abysmal Ordered Work forced cells).
 4. `Pawn_OutfitTracker.forcedHandler` (vanilla forced apparel).
 
 The UI currently reads them independently. That is why a planned item can look
@@ -46,7 +46,7 @@ Create one pawn-scoped `PawnEquipmentSnapshot`:
 ```text
 worn apparel
 vanilla forced apparel
-Ordered Work overrides
+Abysmal Ordered Work overrides
 resolved plan
 cells
 candidates (apparel + primary weapons)
@@ -85,7 +85,7 @@ directly.
 Rules:
 
 - A worn item is locked through vanilla.
-- A non-worn planned item is locked through the Ordered Work override.
+- A non-worn planned item is locked through the Abysmal Ordered Work override.
 - Unlocking clears both sources.
 - Locking cancels a tracked wear/equip job for the same item.
 
@@ -118,7 +118,7 @@ Current summary scope: actual worn stat offsets and special comp features only; 
 - `.Pawn.Inventory.Actual.Data.cs` — carried/inventory identity grouping.
 - `.Pawn.Inventory.Actual.Actions.cs` — equip/use/drop menus and session order.
 - `.Pawn.Inventory.Expected.cs` + `.Expected.Cards.cs` — Required cards and composition view (split R1).
-- `.Pawn.Inventory.Expected.Local.cs` / `.Expected.Global.cs` / `.Expected.Colors.cs` — local list, global overrides, and card/row state mapping; pure rules live in `Source/OrderedWork.Core/EquipmentInventoryViewRules.cs` (R2).
+- `.Pawn.Inventory.Expected.Local.cs` / `.Expected.Global.cs` / `.Expected.Colors.cs` — local list, global overrides, and card/row state mapping; pure rules live in `Source/AbysmalOrderedWork.Core/EquipmentInventoryViewRules.cs` (R2).
 - `.Pawn.Inventory.Expected.Actions.cs` — override mutations, picker callback,
   orphan pruning and plan invalidation.
 - `.Pawn.Weapons.cs` — primary card, ghost, menu.
@@ -148,7 +148,7 @@ behavior-preserving prerequisites for set groups, the gizmo and autonomy.
 4. Split the partial and remove duplicate cache fields.
 5. Add tests for:
    - planned vs worn vs forced cells;
-   - lock/unlock across vanilla and Ordered Work;
+   - lock/unlock across vanilla and Abysmal Ordered Work;
    - cancel current/queued jobs;
    - removal destination and tracker;
    - snapshot invalidation.
@@ -214,7 +214,7 @@ All four slices are implemented; task log in
 
 - R1: `…Equipment.Pawn.Inventory.Expected.cs` split into Cards/Local/Global/Colors
   partials with no behavior change.
-- R2: pure rules moved to `Source/OrderedWork.Core/EquipmentInventoryViewRules.cs`
+- R2: pure rules moved to `Source/AbysmalOrderedWork.Core/EquipmentInventoryViewRules.cs`
   with deterministic tests (local row build and state precedence, override reason
   flags, Required/Personal border state).
 - R3: editor and pawn share the pure list helpers (row states, reorder index

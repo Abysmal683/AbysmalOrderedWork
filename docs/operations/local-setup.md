@@ -3,8 +3,8 @@ title: Local setup
 owner: Abysmal683
 sources:
   - scripts/verify.ps1
-  - Source/OrderedWork.csproj
-  - Source/OrderedWork.Core/OrderedWork.Core.csproj
+  - Source/AbysmalOrderedWork.csproj
+  - Source/AbysmalOrderedWork.Core/AbysmalOrderedWork.Core.csproj
 verified: 9ba4402
 status: current
 ---
@@ -12,13 +12,13 @@ status: current
 # Local setup
 
 1. Install RimWorld 1.7 and Harmony.
-2. Clone into `RimWorld/Mods/OrderedWork`.
+2. Clone into `RimWorld/Mods/AbysmalOrderedWork`.
 3. Build and test:
 
 ```powershell
-dotnet build Source/OrderedWork.Core/OrderedWork.Core.csproj -c Release
-dotnet build Source/OrderedWork.csproj -c Release
-dotnet run --project Tests/OrderedWork.Tests/OrderedWork.Tests.csproj -c Release
+dotnet build Source/AbysmalOrderedWork.Core/AbysmalOrderedWork.Core.csproj -c Release
+dotnet build Source/AbysmalOrderedWork.csproj -c Release
+dotnet run --project Tests/AbysmalOrderedWork.Tests/AbysmalOrderedWork.Tests.csproj -c Release
 ```
 
 Or run the full gate: `pwsh scripts/verify.ps1` (build + tests + localization parity). Paths overridable via `RimWorldDir`, `HarmonyDir`.

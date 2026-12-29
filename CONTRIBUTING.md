@@ -1,6 +1,6 @@
-# Contributing to Ordered Work
+# Contributing to Abysmal Ordered Work
 
-Thanks for wanting to improve Ordered Work. This project is released under the MIT License; see [`LICENSE`](LICENSE).
+Thanks for wanting to improve Abysmal Ordered Work. This project is released under the MIT License; see [`LICENSE`](LICENSE).
 
 ## Issues and pull requests
 
@@ -30,4 +30,4 @@ By submitting a contribution you agree that it is accepted under the repository'
 
 ## Do not include
 
-Do not attach or commit saves, `Config/OrderedWork` user data, or any private data (personal information, tokens, credentials, or logs containing them).
+Do not attach or commit saves, `Config/AbysmalOrderedWork` user data, or any private data (personal information, tokens, credentials, or logs containing them).

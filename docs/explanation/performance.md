@@ -21,7 +21,7 @@ The mod must not tie gameplay rules to frame rate. UI draw runs every frame; wor
 
 ### Work Control lane cache
 
-`WorkControlRows.BuildLane` caches the ordered `WorkTypeDef` list per pawn by `PawnWorkOrder.orderVersion`. The cache also refreshes at most every `OrderedWorkSettings.UiRefreshIntervalTicks` (default 60, range 15..250) through `UiRefreshRules.IsFresh`.
+`WorkControlRows.BuildLane` caches the ordered `WorkTypeDef` list per pawn by `PawnWorkOrder.orderVersion`. The cache also refreshes at most every `AbysmalOrderedWorkSettings.UiRefreshIntervalTicks` (default 60, range 15..250) through `UiRefreshRules.IsFresh`.
 
 ### Work Control filter snapshot
 
@@ -70,11 +70,11 @@ list before sorting; keep it separate from candidate selection.
 
 ### Optional UI refresh interval
 
-`OrderedWorkSettings.uiRefreshIntervalTicks` is persisted (Scribe key `uiRefreshIntervalTicks`, default 60; missing keeps 60, positive values clamp to 15..250, invalid/missing resolved to 60) and exposed in Config → General → Work Control as `UI snapshot refresh interval: {0} ticks`. Pure `UiRefreshRules` owns the default/min/max constants, `ClampInterval`, `ResolveInterval`, `IsFresh` and `IsSnapshotReusable`. Only view snapshot caches use `OrderedWorkSettings.UiRefreshIntervalTicks`: `WorkControlRows.BuildLane`, `GetFilteredColonists`, `Dialog_WorkControlDetails` equipment catalog and pawn plan caches, `WorkPanel` skill tooltips and `StatTooltipService`. Gameplay/job/backoff/store TTLs (600/300/250 ticks) stay independent; the setting never changes game logic or jobs.
+`AbysmalOrderedWorkSettings.uiRefreshIntervalTicks` is persisted (Scribe key `uiRefreshIntervalTicks`, default 60; missing keeps 60, positive values clamp to 15..250, invalid/missing resolved to 60) and exposed in Config → General → Work Control as `UI snapshot refresh interval: {0} ticks`. Pure `UiRefreshRules` owns the default/min/max constants, `ClampInterval`, `ResolveInterval`, `IsFresh` and `IsSnapshotReusable`. Only view snapshot caches use `AbysmalOrderedWorkSettings.UiRefreshIntervalTicks`: `WorkControlRows.BuildLane`, `GetFilteredColonists`, `Dialog_WorkControlDetails` equipment catalog and pawn plan caches, `WorkPanel` skill tooltips and `StatTooltipService`. Gameplay/job/backoff/store TTLs (600/300/250 ticks) stay independent; the setting never changes game logic or jobs.
 
 ### Work Control frame timing logs
 
-When `OrderedWorkMod.IsLogEnabled(OrderedWorkLogCategory.WorkControl)` is true, `MainTabWindow_WorkControl.DoWindowContents` records total frame draw and top/filter, palette and grid phases with `Stopwatch.GetTimestamp()` and the pure `FrameTimingRules.ElapsedMilliseconds`. `FrameTimingAccumulator` accumulates frames, average/max totals and phase sums; every 250 frames or 60 ticks it returns one aggregated `WorkControl frame timing: ...` line (InvariantCulture, includes frame count, avg/max ms, phase averages and tick) emitted through `OrderedWorkMod.DebugLog(..., OrderedWorkLogCategory.WorkControl)` and resets. When the category is disabled only the category check runs: no Stopwatch reads, timing accumulation or allocations. Timing failures are caught and never break drawing. Clock resets drop the partial window. The runtime large-colony frame-time check remains pending.
+When `AbysmalOrderedWorkMod.IsLogEnabled(AbysmalOrderedWorkLogCategory.WorkControl)` is true, `MainTabWindow_WorkControl.DoWindowContents` records total frame draw and top/filter, palette and grid phases with `Stopwatch.GetTimestamp()` and the pure `FrameTimingRules.ElapsedMilliseconds`. `FrameTimingAccumulator` accumulates frames, average/max totals and phase sums; every 250 frames or 60 ticks it returns one aggregated `WorkControl frame timing: ...` line (InvariantCulture, includes frame count, avg/max ms, phase averages and tick) emitted through `AbysmalOrderedWorkMod.DebugLog(..., AbysmalOrderedWorkLogCategory.WorkControl)` and resets. When the category is disabled only the category check runs: no Stopwatch reads, timing accumulation or allocations. Timing failures are caught and never break drawing. Clock resets drop the partial window. The runtime large-colony frame-time check remains pending.
 
 ### Existing tick budgets
 

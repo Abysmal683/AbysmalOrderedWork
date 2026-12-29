@@ -185,7 +185,7 @@ Metadata (bottom): 40 summary / 60 detail
 5. Pawn Equipment tab.
 6. Metadata.
 7. WorkType palette integration.
-8. Localization keys: prefix `OrderedWork.Equipment.*`; group names are documented in the current equipment reference docs.
+8. Localization keys: prefix `AbysmalOrderedWork.Equipment.*`; group names are documented in the current equipment reference docs.
 
 Then refactor: responsibilities, namespaces, file layout, language/style, allocation tuning.
 

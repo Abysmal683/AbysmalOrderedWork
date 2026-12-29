@@ -18,6 +18,6 @@ Last reviewed: **2026-12-29**.
 
 ## Install
 1. Install the Abysmal Framework mod at `RimWorld/Mods/AbysmalFramework`.
-2. Copy this folder to `RimWorld/Mods/AbysmalOrderedWork`. Its `Assemblies` folder contains only `OrderedWork.dll` and `OrderedWork.Core.dll`.
+2. Copy this folder to `RimWorld/Mods/AbysmalOrderedWork`. Its `Assemblies` folder contains only `AbysmalOrderedWork.dll` and `AbysmalOrderedWork.Core.dll`.
 3. Enable Abysmal Framework and Abysmal Ordered Work; enable Abysmal Ordered Work after work mods (Job Splitter, Some More Jobs, Compact Work Tab, etc.).
 4. Back up the save before enabling.

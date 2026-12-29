@@ -14,7 +14,7 @@ status: current
 
 ## Entities
 
-- **WorkTypeDef / WorkGiverDef**: RimWorld definitions; Ordered Work reorders them, never deletes them.
+- **WorkTypeDef / WorkGiverDef**: RimWorld definitions; Abysmal Ordered Work reorders them, never deletes them.
 - **WorkConfigProfile**: active profile JSON holding WorkType order, WorkGiver order, split/merge rules, and per-pawn overrides (`WorkConfigModels`).
 - **Per-pawn work orders**: dense ranks written into `Pawn_WorkSettings.priorities` by `WorkOrderService` (ranks above 4 survive via private-field access; fallback to `SetPriority`).
 

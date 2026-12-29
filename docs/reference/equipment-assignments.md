@@ -22,7 +22,7 @@ PawnWorkOrder
   equipmentOverrides
   pendingWorkRestore (work type, session map id, session identity, anchor, origin, grace)
 
-OrderedWorkGameComponent.saveEquipmentConfig
+AbysmalOrderedWorkGameComponent.saveEquipmentConfig
   equipmentSets[]
   workTypeEquipmentSetMap[] (WorkTypeDefName -> EquipmentSetId)
 ```
@@ -30,18 +30,18 @@ OrderedWorkGameComponent.saveEquipmentConfig
 ## Tag export/import backend (T6)
 
 Equipment tags can be exported to the fixed global library
-(`Config/OrderedWork/EquipmentSets`), imported as fresh save-local copies with a readable
+(`Config/AbysmalOrderedWork/EquipmentSets`), imported as fresh save-local copies with a readable
 unique name, or have an imported global source replace an existing local target's
 content while preserving target name/id and all WorkType/pawn links. Invalid or
 unreadable files abort with structured errors and no changes; imports/replaces write a
-pre-import backup under `Config/OrderedWork/backups/` first. This is backend only;
+pre-import backup under `Config/AbysmalOrderedWork/backups/` first. This is backend only;
 Save/Load dialog wiring is T7. See `save-and-config.md`.
 
 ## WorkType → set map (T5)
 
 During a loaded game `WorkTypeConfig.EquipmentSetId` is only the global-profile
 migration source; resolution and edits use the save-local
-`OrderedWorkGameComponent.saveEquipmentConfig.workTypeEquipmentSetMap`
+`AbysmalOrderedWorkGameComponent.saveEquipmentConfig.workTypeEquipmentSetMap`
 (`WorkTypeDefName -> EquipmentSetId`). Planning, execution, autonomy, pre-work,
 inventory cleanup, the WorkType palette, the pawn Equipment tab and in-game
 assignment edit/delete read or write this map through `EquipmentSetStore`.
@@ -90,11 +90,11 @@ reserving an item.
   setting for automatic primary/tool selection: `Off` (no automatic
   primary/tool selection or switching anywhere; explicit player actions still
   work), `Secondary` (enabled but subordinate: Simple Sidearms owns the primary
-  choice when loaded, Ordered Work acts normally when not loaded) and `Primary`
-  (Ordered Work prioritizes its own primary/tool choice even when Simple
+  choice when loaded, Abysmal Ordered Work acts normally when not loaded) and `Primary`
+  (Abysmal Ordered Work prioritizes its own primary/tool choice even when Simple
   Sidearms is loaded, with a conflict warning).
 - The pure rule `PrimaryControlRules.Resolve(mode, sidearmsLoaded)` resolves
-  `Owner` (`Off`/`Sidearms`/`OrderedWork`) plus `Conflict`, `Warning`, `Info`
+  `Owner` (`Off`/`Sidearms`/`AbysmalOrderedWork`) plus `Conflict`, `Warning`, `Info`
   and `AllowAutomaticPrimary`. `EquipmentPrimaryPlanner` gates pre-work,
   autonomy, post-work restore and equipment plans through
   `ShouldPlanPrimary(explicitIntent)`; `Off` skips automatic planning but keeps
@@ -118,7 +118,7 @@ reserving an item.
 ## Hunting weapon policy
 
 - `huntingWeaponMode` (Equipment tab → Equipment system segmented control `Hunting policy: Vanilla / Search ranged / Melee fallback`; `HuntingWeaponMode` enum `Vanilla = 0`, `SearchRanged = 1`, `MeleeFallback = 2`; default `SearchRanged`) replaces the old `allowMeleeUnarmedHunting` boolean. Legacy configs migrate read-only (`true` → `MeleeFallback`, `false`/absent → `SearchRanged`); saves write only `huntingWeaponMode` and unknown values normalize to `SearchRanged`.
-- `HuntingWeaponRules` (pure `OrderedWork.Core`) defines suitability metadata (`IsRanged`, `HasProjectile`, `EffectiveRange`, `Explosive`, `Throwable`, `Launcher`, `SingleUse`, `Reloadable`, `Conditional`) and excludes grenades/throwables, launchers, explosive, single-use and reloadable/conditional/effect weapons conservatively (S6). Selection ranks usable candidates by greatest effective range, then `WeaponComparer.Score`, then quality, then deterministic def name.
+- `HuntingWeaponRules` (pure `AbysmalOrderedWork.Core`) defines suitability metadata (`IsRanged`, `HasProjectile`, `EffectiveRange`, `Explosive`, `Throwable`, `Launcher`, `SingleUse`, `Reloadable`, `Conditional`) and excludes grenades/throwables, launchers, explosive, single-use and reloadable/conditional/effect weapons conservatively (S6). Selection ranks usable candidates by greatest effective range, then `WeaponComparer.Score`, then quality, then deterministic def name.
 - `HuntingWeaponAdapter` reads def metadata only (verbs/projectiles/comps/tags/categories/verb classes; no `ThingMaker`, no `CompUniqueWeapon`). `EquipmentStockService.FindBestHuntingWeapon` searches inventory, worn primary (via `HasUsableRangedHuntingWeapon`), spawned ground/storage and player `ThingOwner` containers within the existing search origin/anchors/work destination and gates (ownership, forbidden, reachable, reservable, biocode, pending).
 - `HuntingMeleePatch` has no effect in `Vanilla`, allows hunt start for `SearchRanged`/`MeleeFallback` when vanilla skips for lack of a usable ranged weapon (preserving shield/other vanilla skips), suppresses retry loops during SearchRanged backoff and respects forced hunts. `EquipmentPreWorkService` handles Hunting before the normal plan: equips the best valid ranged weapon + hunt as one plan cycle when found, continues normal when already armed, blocks/cancels `SearchRanged` with per-pawn 600-tick backoff when none exists, allows melee/unarmed hunting in `MeleeFallback` with a 300-tick negative-search throttle, and respects forced hunts. Logs are throttled in `Equipment`/`EquipmentVerbose`; suite 322.
 
@@ -186,10 +186,10 @@ normalized by kind + groupId + def; the last value wins.
 
 - The tab shows the actual pawn portrait, weight/carrying, active WorkType/set and worn/forced/plan counts as a compact header.
 - The workspace is three columns: **Cells** over **Weapons & equipables** on the left; **Addable** over **Summary** in the middle; **Sets** full-height on the right.
-- **Cells** is a read-only layer/body grid grouped with the editor's `OnSkin`/`Middle`/`Shell`/`Belt`/`Overhead`/`EyeCover`/`Other` tabs; the layer selector is a combo float. The worn item icon comes from `pawn.apparel.WornApparel`; covered cells use the worn piece's quality-tinted card background via `QualityUi.CardBackground(UiColors.Card, shown)` (default `UiColors.Card` when the piece has no quality, no green fill), cells reserved/blocked by a worn footprint without a worn piece stay yellow `UiColors.PreviewWarningFill`, empty cells keep `UiColors.Card`, and the layer legend `OrderedWork.Equipment.CellsLegendWorn` names quality color, yellow, gray/default and `L` forced. Selection/hover/forced borders are unchanged. The tooltip names `Worn` and `Planned` when they differ. Click selects one cell, Shift/Ctrl toggles cells, and the selected cells filter Addable.
+- **Cells** is a read-only layer/body grid grouped with the editor's `OnSkin`/`Middle`/`Shell`/`Belt`/`Overhead`/`EyeCover`/`Other` tabs; the layer selector is a combo float. The worn item icon comes from `pawn.apparel.WornApparel`; covered cells use the worn piece's quality-tinted card background via `QualityUi.CardBackground(UiColors.Card, shown)` (default `UiColors.Card` when the piece has no quality, no green fill), cells reserved/blocked by a worn footprint without a worn piece stay yellow `UiColors.PreviewWarningFill`, empty cells keep `UiColors.Card`, and the layer legend `AbysmalOrderedWork.Equipment.CellsLegendWorn` names quality color, yellow, gray/default and `L` forced. Selection/hover/forced borders are unchanged. The tooltip names `Worn` and `Planned` when they differ. Click selects one cell, Shift/Ctrl toggles cells, and the selected cells filter Addable.
 - **Weapons & equipables** shows the current primary weapon and inventory. Clicking the primary row filters Addable to available map primary weapons. The material picker lists every material in the game (not only map materials) and narrows the weapon list.
-- **Addable** shows map apparel and primary weapons when nothing is selected. Cell selection filters apparel; primary selection filters weapons. It lists spawned copies plus items held by player buildings that own inventory (outfit stands, shelves/storage, bookcases; the vanilla `Map.haulDestinationManager.AllHaulSourcesListForReading` list read through `IThingHolder.GetDirectlyHeldThings()`), skipping forbidden or unreachable copies; held items are reached and reserved through their container building. Source classification is unified through `EquipmentStockService.ClassifySource` (`EquipmentContainerRules.Classify`): spawned = ground, pawn carriers = inventory, building-held = outfit stand / apparel source / generic container. Clicking queues the vanilla-consistent job for that exact copy: vanilla `JobDefOf.Wear` for apparel in any `IApparelSource` building (same shape as the outfit stand's own Wear float menu; reserves the parent holder, walks to `InteractionCell`, removes through `IApparelSource.RemoveApparel`, replaced apparel drops on the ground and never swaps onto the stand), take-then-inventory-wear for generic `ThingOwner` containers, vanilla `JobDefOf.Equip` for weapons from a `Building_OutfitStand` (take-then-equip from other containers), and Take for inventory (container take job when the stack is held by a building). A queued container take (`OrderedWork_TakeFromContainer`) is reported by `EquipmentDressTracker.PendingInventory`, so the pawn Inventory view shows it as incoming and Addable does not offer it twice. Blocked candidates are warning-colored and non-interactive.
-- **Mannequin/outfit-stand swap behavior (vanilla-verified):** `Building_OutfitStand` implements `IApparelSource`/`IThingHolder`/`IHaulSource` (not `ISlotGroupParent`). Vanilla only swaps worn clothing or a held weapon with the stand through the explicit `JobDriver_UseOutfitStand` (`Swap outfit` float menu or gizmo); individual Wear/Equip float menu actions and `JobGiver_OptimizeApparel` issue `JobDefOf.Wear`/`JobDefOf.Equip` and never swap old gear onto the stand. Ordered Work matches that: automatic and direct wear/equip never swap (replaced apparel drops, old primary drops via `MakeRoomFor`); the pure `OutfitStandSwapRules` test pins the explicit-only swap behavior.
+- **Addable** shows map apparel and primary weapons when nothing is selected. Cell selection filters apparel; primary selection filters weapons. It lists spawned copies plus items held by player buildings that own inventory (outfit stands, shelves/storage, bookcases; the vanilla `Map.haulDestinationManager.AllHaulSourcesListForReading` list read through `IThingHolder.GetDirectlyHeldThings()`), skipping forbidden or unreachable copies; held items are reached and reserved through their container building. Source classification is unified through `EquipmentStockService.ClassifySource` (`EquipmentContainerRules.Classify`): spawned = ground, pawn carriers = inventory, building-held = outfit stand / apparel source / generic container. Clicking queues the vanilla-consistent job for that exact copy: vanilla `JobDefOf.Wear` for apparel in any `IApparelSource` building (same shape as the outfit stand's own Wear float menu; reserves the parent holder, walks to `InteractionCell`, removes through `IApparelSource.RemoveApparel`, replaced apparel drops on the ground and never swaps onto the stand), take-then-inventory-wear for generic `ThingOwner` containers, vanilla `JobDefOf.Equip` for weapons from a `Building_OutfitStand` (take-then-equip from other containers), and Take for inventory (container take job when the stack is held by a building). A queued container take (`AbysmalOrderedWork_TakeFromContainer`) is reported by `EquipmentDressTracker.PendingInventory`, so the pawn Inventory view shows it as incoming and Addable does not offer it twice. Blocked candidates are warning-colored and non-interactive.
+- **Mannequin/outfit-stand swap behavior (vanilla-verified):** `Building_OutfitStand` implements `IApparelSource`/`IThingHolder`/`IHaulSource` (not `ISlotGroupParent`). Vanilla only swaps worn clothing or a held weapon with the stand through the explicit `JobDriver_UseOutfitStand` (`Swap outfit` float menu or gizmo); individual Wear/Equip float menu actions and `JobGiver_OptimizeApparel` issue `JobDefOf.Wear`/`JobDefOf.Equip` and never swap old gear onto the stand. Abysmal Ordered Work matches that: automatic and direct wear/equip never swap (replaced apparel drops, old primary drops via `MakeRoomFor`); the pure `OutfitStandSwapRules` test pins the explicit-only swap behavior.
 - **Summary** renders the currently worn apparel's equipped offsets and special comp features only. It does not use the plan, weight or body-group coverage; Cells owns body coverage.
 - Set role lists show assigned sets only with zebra rows and read/handle tooltips. `+` opens a searchable set picker (click selects, double-click or `Assign` assigns, `New set` creates; Up/Down move, Enter confirms, Esc closes); drag reorders; right-click removes. `Job` appears only when the active WorkType has a global set. `Equip now` builds the plan from every assigned role, not the selected set.
 - The metadata detail panel and the separate worn-apparel list were removed from this tab; the editor keeps the metadata panel.

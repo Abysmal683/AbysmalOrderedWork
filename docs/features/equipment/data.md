@@ -3,7 +3,7 @@ title: Equipment — data
 owner: Abysmal683
 sources:
   - Source/Services/Equipment*.cs
-  - Source/OrderedWork.Core/Equipment*.cs
+  - Source/AbysmalOrderedWork.Core/Equipment*.cs
 verified: 9ba4402
 status: draft
 ---
@@ -50,4 +50,4 @@ Profile JSON under `WorkConfigPaths`. See `docs/reference/save-and-config.md` an
 
 ## Open questions
 
-- TBD: exact fields of `EquipmentSet` (inspect `Source/OrderedWork.Core`).
+- TBD: exact fields of `EquipmentSet` (inspect `Source/AbysmalOrderedWork.Core`).

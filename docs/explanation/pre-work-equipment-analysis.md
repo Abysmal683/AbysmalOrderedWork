@@ -525,7 +525,7 @@ Direct-to-item remains v1. A later outfit-stand choreography can use a dedicated
 
 ## Debug
 
-Every pre-work decision should log under `OrderedWorkLogCategory.Equipment`:
+Every pre-work decision should log under `AbysmalOrderedWorkLogCategory.Equipment`:
 
 - job def and WorkType;
 - target table/bed/outfit/storage;

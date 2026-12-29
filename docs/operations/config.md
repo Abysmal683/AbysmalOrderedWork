@@ -2,7 +2,7 @@
 title: Configuration
 owner: Abysmal683
 sources:
-  - Source/Config/OrderedWorkSettings.cs
+  - Source/Config/AbysmalOrderedWorkSettings.cs
   - Source/Config/WorkConfigPaths.cs
   - Source/Config/WorkConfigSerializer.cs
   - Source/Config/WorkConfigResolver.cs

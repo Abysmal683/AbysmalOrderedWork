@@ -18,8 +18,8 @@ Status: implemented; last reviewed 2026-12-28. Runtime verification remains pend
 
 Vanilla/live WorkTypes (`vanilla: true`) keep the live `WorkTypeDef` `labelShort`, `pawnLabel`, `gerundLabel` and `description` in the active game language; stored profile text is only applied to custom/split entries (`vanilla: false`).
 
-- `OrderedWork.Core.WorkTypeLanguageRules.ShouldApplyStoredText(vanilla)` gates stored text application: `true` only for custom/split entries.
-- `OrderedWorkStartup.ApplyProfile` applies stored `Label`/`ActionWord`/`Description` only when `ShouldApplyStoredText(wt.Vanilla)` is true, preserving custom split labels and fallback behavior. Visibility/hidden, natural priority, giver wiring/order and split creation still apply to every profile entry.
+- `AbysmalOrderedWork.Core.WorkTypeLanguageRules.ShouldApplyStoredText(vanilla)` gates stored text application: `true` only for custom/split entries.
+- `AbysmalOrderedWorkStartup.ApplyProfile` applies stored `Label`/`ActionWord`/`Description` only when `ShouldApplyStoredText(wt.Vanilla)` is true, preserving custom split labels and fallback behavior. Visibility/hidden, natural priority, giver wiring/order and split creation still apply to every profile entry.
 - `WorkConfigProfileService.ReconcileWithLive` refreshes stored `Label`, `ActionWord` and `Description` for existing vanilla/live entries from the live defs on every reconciliation, so profile metadata follows the active game language. Custom splits (`!Vanilla`) keep their stored text.
 - Split/Merge/Order candidate rows resolve labels through `WorkTypeLanguageRules.ResolveDisplayLabel(vanilla, storedLabel, liveLabel, defName)`: vanilla/live candidates prefer the non-empty live label (fallback stored label, then `defName`); custom splits prefer the non-empty stored label (fallback live label, then `defName`).
 

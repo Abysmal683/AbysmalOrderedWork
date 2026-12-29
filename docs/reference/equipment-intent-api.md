@@ -4,7 +4,7 @@ owner: TBD
 sources:
   - Source/Services/EquipmentEmergencyApi.cs
   - Source/Services/EquipmentEmergencyService.cs
-  - Source/OrderedWork.Core/EquipmentEmergencyRules.cs
+  - Source/AbysmalOrderedWork.Core/EquipmentEmergencyRules.cs
 verified: pending
 status: current
 ---
@@ -13,7 +13,7 @@ status: current
 
 Last reviewed: **2026-12-29** (suite 524).
 
-Ordered Work exposes a public, runtime-only API in `OrderedWork.Services` that
+Abysmal Ordered Work exposes a public, runtime-only API in `AbysmalOrderedWork.Services` that
 lets other mods activate a pawn's Emergency ("draft") equipment sets without
 vanilla draft. It is API-only plus automatic dressing: there is no new UI, no
 localization, no persisted field, no Scribe key and no save schema bump.
@@ -31,7 +31,7 @@ localization, no persisted field, no Scribe key and no save schema bump.
 - Invalid inputs (null pawn, null/blank source) are safe no-ops. `source` is
   trimmed and matched case-insensitively.
 
-## Public API (`OrderedWork.Services.EquipmentEmergencyApi`)
+## Public API (`AbysmalOrderedWork.Services.EquipmentEmergencyApi`)
 
 ```csharp
 public static bool IsEmergencyActive(Pawn? pawn);
@@ -97,7 +97,7 @@ case-insensitive, normalized source):
 
 ```csharp
 using System;
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using Verse;
 
 public sealed class EmergencyGuard : IDisposable
@@ -165,10 +165,10 @@ with no API call.
 ## Integration example (Security mod)
 
 ```csharp
-using OrderedWork.Services;
+using AbysmalOrderedWork.Services;
 using Verse;
 
-public static class SecurityOrderedWorkBridge
+public static class SecurityAbysmalOrderedWorkBridge
 {
     private const string Source = "Security";
 
@@ -184,8 +184,8 @@ public static class SecurityOrderedWorkBridge
 }
 ```
 
-Callers reference `OrderedWork.dll` (and `OrderedWork.Core.dll` as usual) and
-use `OrderedWork.Services`; no new hard dependency or reflection bridge is
+Callers reference `AbysmalOrderedWork.dll` (and `AbysmalOrderedWork.Core.dll` as usual) and
+use `AbysmalOrderedWork.Services`; no new hard dependency or reflection bridge is
 required beyond the normal mod assembly reference.
 
 ## Stability and version note

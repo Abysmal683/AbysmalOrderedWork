@@ -43,8 +43,8 @@ Most of these are not new bugs. They are legacy fields, Unity/RimWorld APIs with
 
 ## Current state
 
-- `OrderedWork.Core`: `Nullable=enable`, annotated and warning-free.
-- `OrderedWork` main: `Nullable=enable`; all files migrated and nullable warnings are errors.
+- `AbysmalOrderedWork.Core`: `Nullable=enable`, annotated and warning-free.
+- `AbysmalOrderedWork` main: `Nullable=enable`; all files migrated and nullable warnings are errors.
 - Tests: unchanged.
 
 Migration is complete across Config, Services, Harmony, Game, Startup, UI, Mod and SplitMerge. No `#nullable disable` directives remain; nullable warnings are errors.

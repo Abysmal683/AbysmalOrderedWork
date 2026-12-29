@@ -7,7 +7,7 @@ verified: 9ba4402
 status: stale
 ---
 
-# Ordered Work — Design Notebook
+# Abysmal Ordered Work — Design Notebook
 
 > Historical design notebook. It records superseded ideas, including the removed Overview tab and clothing layer. Current contracts are in `docs/reference/`.
 >
@@ -54,7 +54,7 @@ These decisions supersede older exploratory notes below.
 - Vanilla `Pawn.timetable` (24 `TimeAssignmentDef` slots) is the source of truth.
 - The editor uses two parallel lanes (approved Option B): current vanilla timetable plus a selected preset/working draft ghost.
 - Save/load named `SchedulePreset` objects containing only the 24 vanilla assignments.
-- Presets are global in `Config/OrderedWork/schedules/<id>.json` (one file per preset); apply to selected pawns.
+- Presets are global in `Config/AbysmalOrderedWork/schedules/<id>.json` (one file per preset); apply to selected pawns.
 - The workflow is: load/choose preset -> preview -> apply to selected pawns.
 - Do not add per-WorkType hour windows in the first schedule implementation; keep that as a later optional layer.
 - Do not create a second parallel timetable.
@@ -82,7 +82,7 @@ Full override UI is later; the contract and persistence come first.
 
 ### Restoration
 
-- Disabling Ordered Work removes our configuration, not the last vanilla state applied.
+- Disabling Abysmal Ordered Work removes our configuration, not the last vanilla state applied.
 - Scheduled work windows are cleared.
 - The last applied zone remains if it was the dynamic/current zone; automatic zones are removed.
 - Manual player changes are never overwritten during restoration.
@@ -902,7 +902,7 @@ Design implication:
 - Vanilla `Pawn.timetable` is the source of truth: 24 `TimeAssignmentDef` slots.
 - Two parallel lanes: current vanilla timetable + selected preset/working draft ghost.
 - Named `SchedulePreset` objects store only the 24 vanilla assignments.
-- Presets are global in `Config/OrderedWork/schedules/<id>.json` (one file per preset); select a preset, preview, then apply to selected pawns.
+- Presets are global in `Config/AbysmalOrderedWork/schedules/<id>.json` (one file per preset); select a preset, preview, then apply to selected pawns.
 - No per-WorkType hour windows in the first implementation; defer them as an optional layer.
 - No separate 24h matrix and no second parallel timetable.
 

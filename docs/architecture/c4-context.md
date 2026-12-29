@@ -1,20 +1,20 @@
 ---
-title: Ordered Work — C4 context
+title: Abysmal Ordered Work — C4 context
 owner: TBD
 sources:
   - README.md
-  - Source/OrderedWork.csproj
+  - Source/AbysmalOrderedWork.csproj
 verified: 9ba4402
 status: draft
 ---
 
 # C4 context
 
-> Inferred: Ordered Work is a RimWorld mod; its only runtime host is the RimWorld game process. It has no standalone service.
+> Inferred: Abysmal Ordered Work is a RimWorld mod; its only runtime host is the RimWorld game process. It has no standalone service.
 
 ## System
 
-- **Ordered Work** (mod) — runs inside RimWorld 1.7, exposes UI tabs, Harmony patches and jobs.
+- **Abysmal Ordered Work** (mod) — runs inside RimWorld 1.7, exposes UI tabs, Harmony patches and jobs.
 
 ## External systems
 

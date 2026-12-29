@@ -3,7 +3,7 @@ title: Equipment — feature
 owner: TBD
 sources:
   - Source/Services/Equipment*.cs
-  - Source/OrderedWork.Core/Equipment*.cs
+  - Source/AbysmalOrderedWork.Core/Equipment*.cs
   - Source/UI/Dialogs/Dialog_EquipmentEditor*.cs
   - Source/UI/Dialogs/Dialog_WorkControlDetails.Equipment*.cs
 verified: 9ba4402
@@ -27,7 +27,7 @@ Apparel, weapons and inventory management per pawn and per WorkType.
 - **Cleanup** (`InventoryCleanupService`, `JobDriver_CleanInventory`) — keeps plan-required defs and drops surplus locally at the optional anchor station drop cell or the pawn cell; PUAH stays an optional mark/handoff.
 - **Post-work restore** (`PendingWorkRestore`, `PendingWorkRestoreRules`, `EquipmentAutonomyService`, `EquipmentExecutionService.RestoreAfterWork`) — restores the normal plan after grace in a safe idle state.
 - **Container sources** (`EquipmentStockService`, `EquipmentContainerRules`, `EquipmentRouteRules`) — vanilla `JobDefOf.Wear` for outfit stands/`IApparelSource` (explicit-only `UseOutfitStand` swap), take-then-wear/equip for generic `ThingOwner` containers, container-cell route ordering, pending container-take inventory cards.
-- **Logs** (`OrderedWorkLogCategory`, `EquipmentDiagnostics`, `OrderedWorkLogRouting`) — `Equipment` (64) lifecycle, `EquipmentSearch` (256) anchor/search summaries, `EquipmentVerbose` (512) probes/skips/verbose SafeZone, with dedupe and throttling.
+- **Logs** (`AbysmalOrderedWorkLogCategory`, `EquipmentDiagnostics`, `AbysmalOrderedWorkLogRouting`) — `Equipment` (64) lifecycle, `EquipmentSearch` (256) anchor/search summaries, `EquipmentVerbose` (512) probes/skips/verbose SafeZone, with dedupe and throttling.
 
 ## Detailed reference (migrated pointers)
 

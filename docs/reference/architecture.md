@@ -11,7 +11,7 @@ status: stale
 
 Last reviewed: **2026-11-24**.
 
-Ordered Work is a modular monolith with a pure rule core and RimWorld-facing adapters. It is not a formal ports-and-adapters stack yet.
+Abysmal Ordered Work is a modular monolith with a pure rule core and RimWorld-facing adapters. It is not a formal ports-and-adapters stack yet.
 
 ## Dependency direction
 
@@ -20,10 +20,10 @@ UI / Harmony / Startup / Mod host
         ↓
 Config + Game + Services
         ↓
-OrderedWork.Core
+AbysmalOrderedWork.Core
 ```
 
-`OrderedWork.Core` has no `RimWorld`, `Verse` or `UnityEngine` reference.
+`AbysmalOrderedWork.Core` has no `RimWorld`, `Verse` or `UnityEngine` reference.
 
 ## Current layers
 
@@ -33,10 +33,10 @@ OrderedWork.Core
 | Core infrastructure | Portable persistence mechanics | `AtomicJsonRecordStore`, `EquipmentSetJsonStore` |
 | Core presentation | View-only layout state | `EquipmentViewLayout` |
 | Config | Profile/set storage and RimWorld config adapters | `WorkConfigStore`, `EquipmentSetStore`, `WorkConfigProfileService` |
-| Game | Scribe/save state and runtime trackers | `PawnWorkOrder`, `PolicyModels`, `OrderedWorkGameComponent` |
+| Game | Scribe/save state and runtime trackers | `PawnWorkOrder`, `PolicyModels`, `AbysmalOrderedWorkGameComponent` |
 | Services | RimWorld application adapters | `EquipmentCatalogBuilder`, `EquipmentPlanBuilder`, `EquipmentStockService`, `EquipmentExecutionService`, `EquipmentPreWorkService` |
 | UI | Windows, panels, gadgets and input | `Dialog_WorkControlDetails`, `Dialog_EquipmentEditor`, `WorkControlRows` |
-| Entry points | Harmony, startup and mod composition | `Source/Harmony`, `OrderedWorkStartup`, `OrderedWorkMod` |
+| Entry points | Harmony, startup and mod composition | `Source/Harmony`, `AbysmalOrderedWorkStartup`, `AbysmalOrderedWorkMod` |
 
 ## Real seams
 
@@ -73,7 +73,7 @@ OrderedWork.Core
 
 ## Extraction path
 
-For a future medicine mod, do not share all of `OrderedWork.Core`.
+For a future medicine mod, do not share all of `AbysmalOrderedWork.Core`.
 
 1. Freeze current behavior and finish runtime validation.
 2. Separate Core folders/namespaces into Domain, Infrastructure and Presentation.

@@ -16,7 +16,7 @@ Working audit, not a user guide. It records structural findings that guide the n
 
 ## Snapshot
 
-- `OrderedWork.Core` has no RimWorld, Verse or Unity reference.
+- `AbysmalOrderedWork.Core` has no RimWorld, Verse or Unity reference.
 - 57 automated tests pass; build is 0 warnings / 0 errors.
 - Localization parity is 0 errors / 0 warnings.
 - Legacy clothing code, fields, tests and keys are removed.
@@ -37,7 +37,7 @@ Working audit, not a user guide. It records structural findings that guide the n
 
 ## Editor structure\n\n`Dialog_EquipmentEditor` was split into `Cells`, `Added`, `Available` and `Weapon` partials; the main file now handles lifecycle, header, tabs and save/load.\n\n### 1. Core is mixed
 
-`OrderedWork.Core` contains domain rules, infrastructure (`AtomicJsonRecordStore`, `EquipmentSetJsonStore`) and presentation (`EquipmentViewLayout`). It is reusable only after those concerns are separated.
+`AbysmalOrderedWork.Core` contains domain rules, infrastructure (`AtomicJsonRecordStore`, `EquipmentSetJsonStore`) and presentation (`EquipmentViewLayout`). It is reusable only after those concerns are separated.
 
 ### 2. Static composition
 

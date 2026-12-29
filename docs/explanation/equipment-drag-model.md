@@ -151,7 +151,7 @@ are stacked vertically and the split uses the cursor's `y`.
 - `Vertical` is a vertical line drawn between cards, so the items sit in a
 horizontal flow and the split uses the cursor's `x`.
 
-The player setting `OrderedWorkSettings.equipmentApparelDragGap`
+The player setting `AbysmalOrderedWorkSettings.equipmentApparelDragGap`
 (`Show apparel drag slot body`, default on) selects body gap (On) or insertion
 line (Off) through `UiDragGhost.DestinationBodyEnabled`. It applies to both axes
 in the editor Added Global/Local lists, editor inventory cells, the pawn
@@ -160,7 +160,7 @@ local/required lists and the assigned-set list. Lists reserve the gap with
 the destination.
 
 Work Control has its own scoped setting:
-`OrderedWorkSettings.workControlDragSlotBody` (`Show Work Control drag slot body`,
+`AbysmalOrderedWorkSettings.workControlDragSlotBody` (`Show Work Control drag slot body`,
 default on) selects body gap (On) or insertion line (Off) for Work Control card
 and palette destinations through `UiDragGhost.WorkControlDestinationBodyEnabled`.
 It is independent from `equipmentApparelDragGap`, which keeps controlling the
@@ -202,7 +202,7 @@ true:
 - pawn Required/local lists and the assigned-set list;
 - Work Control card/palette drags: `WorkControlInteraction.PollReleasedDrags`;
 - `UiDragList` (WorkPanel rows, Focus list) and the settings reorder
-  coordinator (`OrderedWorkMod.BeginReorderDragFrame`);
+  coordinator (`AbysmalOrderedWorkMod.BeginReorderDragFrame`);
 - Split/Merge (`ResetSplitMergeDrag`) and the scheduler brush
   (`ScheduleEditorView.PollPaintDrag`, per button: left paints, right erases).
 
@@ -283,8 +283,8 @@ Shared today: WorkPanel lists (`UiDragList`), the Equipment Editor and pawn
 Equipment tab (`UiDragState`/`UiDragGhost`), `Dialog_WorkControlDetails.Focus`
 (`UiDragList`), Work Control lanes/cards and the WorkType palette (`UiDragState`
 + `UiDragGhost`), `UiDragToggle`/`UiDragPriority`, the mod-settings reorder
-lists (shared coordinator in `OrderedWorkMod.Helpers.cs` over `UiDragState`,
-used by `OrderedWorkMod.RulesTab.cs`, `WorkOrderRulesPanel.cs` and
+lists (shared coordinator in `AbysmalOrderedWorkMod.Helpers.cs` over `UiDragState`,
+used by `AbysmalOrderedWorkMod.RulesTab.cs`, `WorkOrderRulesPanel.cs` and
 `OrderEditorPanel.cs`), Split/Merge and the scheduler brush.
 
 Migrated in R16 (S4):
@@ -316,18 +316,18 @@ Out of scope by design: scrollbars (`WorkGridScrollView.cs`,
 |---|---|
 | Drag state | `../AbysmalFramework/Source/UI/Layout/UiDragState.cs` |
 | Visual primitives | `../AbysmalFramework/Source/UI/Layout/UiDragGhost.cs` (`UiDragAxis`, `UiDragMidpoint`, `UiDragGap`, `UiDragCardLayout`, `UiDragLane`, `UiDragCardGesture`, `UiCardPreview`, `DrawDestination`, `DrawSlot`, `DrawFloating`) |
-| WorkType tint and fill | `Source/OrderedWork.Core/WorkTypeTint.cs`, `Source/UI/Shared/WorkTypeColorRules.cs` (`CardStyle` border, `CardFill` translucent fill) |
+| WorkType tint and fill | `Source/AbysmalOrderedWork.Core/WorkTypeTint.cs`, `Source/UI/Shared/WorkTypeColorRules.cs` (`CardStyle` border, `CardFill` translucent fill) |
 | Scroll modifier | `../AbysmalFramework/Source/UI/Layout/UiKeyBindings.cs` (`HorizontalScroll`), `../AbysmalFramework/Source/UI/Layout/WorkGridScrollView.cs` |
 | Editor dispatch | `Source/UI/Dialogs/Dialog_EquipmentEditor.cs` |
 | Added/list drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Added.cs` |
 | Inventory drag | `Source/UI/Dialogs/Dialog_EquipmentEditor.Inventory.cs` |
 | Required drag | `Source/UI/Dialogs/Dialog_WorkControlDetails.Equipment.Pawn.Inventory.Expected.Local.cs` |
-| Settings reorder coordinator | `Source/Mod/OrderedWorkMod.Helpers.cs` |
-| Split/Merge drag | `Source/Mod/SplitMerge/SplitMergePanel.cs`, `Source/Mod/SplitMerge/SplitMergePanel.Columns.cs`, `Source/Mod/SplitMerge/OrderedWorkMod.SplitMerge.Drag.cs` |
+| Settings reorder coordinator | `Source/Mod/AbysmalOrderedWorkMod.Helpers.cs` |
+| Split/Merge drag | `Source/Mod/SplitMerge/SplitMergePanel.cs`, `Source/Mod/SplitMerge/SplitMergePanel.Columns.cs`, `Source/Mod/SplitMerge/AbysmalOrderedWorkMod.SplitMerge.Drag.cs` |
 | Scheduler brush | `Source/UI/Dialogs/ScheduleEditorView.cs`, `Source/UI/Dialogs/ScheduleBrush.cs` |
 | Scroll | `../AbysmalFramework/Source/UI/Layout/UiScrollPane.cs` |
 | Work Control reference | `Source/UI/MainTab/WorkControlInteraction.cs`, `Source/UI/MainTab/WorkControlRows.Render.cs`, `Source/UI/Palette/WorkTypePaletteView.cs` |
-| Tests | `Tests/OrderedWork.Tests/Program.cs` |
+| Tests | `Tests/AbysmalOrderedWork.Tests/Program.cs` |
 
 ## API evidence
 

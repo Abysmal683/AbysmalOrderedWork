@@ -2,23 +2,23 @@
 title: Equipment system settings — reference
 owner: TBD
 sources:
-  - Source/Config/OrderedWorkSettings.cs
+  - Source/Config/AbysmalOrderedWorkSettings.cs
 verified: 2ab492e
 status: current
 ---
 
 # Equipment system settings — reference
 
-R6.1 adds a safe no-game/no-map guard around preview and tooltip `ThingMaker` calls (`EquipmentThingSafety`): the Config Mod apparel tooltip shows armor/insulation stats only with an active game map and otherwise displays localized `OrderedWork.Equipment.Editor.StatsUnavailable`; metadata preview creation and info-card fallback use the same guard. Auto-import Tags/Scheduler/Focus settings list only selected names (selectable, non-draggable) with `Add...` opening `Dialog_AutoImportItemPicker` (only unselected available items, no footer actions, click/Enter add-close, Esc/X close, empty state) and right-click removal from the selection only.
+R6.1 adds a safe no-game/no-map guard around preview and tooltip `ThingMaker` calls (`EquipmentThingSafety`): the Config Mod apparel tooltip shows armor/insulation stats only with an active game map and otherwise displays localized `AbysmalOrderedWork.Equipment.Editor.StatsUnavailable`; metadata preview creation and info-card fallback use the same guard. Auto-import Tags/Scheduler/Focus settings list only selected names (selectable, non-draggable) with `Add...` opening `Dialog_AutoImportItemPicker` (only unselected available items, no footer actions, click/Enter add-close, Esc/X close, empty state) and right-click removal from the selection only.
 
-Last reviewed: **2026-12-24** (config UI refinement R7.3 docs closeout + JSON structure review suite 485 (docs-only; R7.1–R7.2 status/counts reconciled, JSON persistence structure audited sound and consistent with no refactor needed and noted in `docs/reference/save-and-config.md`): config UI refinement R7.2 suite 485: WorkType clothing group title is `WorkTypes and clothing`, obsolete separate-list notice/spacing removed, row reserve aligns WorkType name, conditional clothing button and color swatch with clean gaps, and the clothing action row adds `Clear all WorkType tags` (disabled without assignments, two-phase 5-second/outside-click confirmation, clears only template assignments, global tags/saves untouched); config UI refinement R7.1 suite 483: global Tag/Schedule/Focus managers and pickers show only name + date with no content preview/tooltips, global config snapshot lists show only name + date, and the global Focus/Schedule editors drop bottom summary/context labels; config UI refinement R6.4 docs closeout suite 479, build 0 warnings/0 errors, localization 0/0, pending runtime validation; config UI refinement R6.3 suite 479: named global config snapshots in the fixed `Config/OrderedWork` folder (`*.owconfig.json`, default/prefill `global-config` compatible with legacy file, shared name validation, refreshed strict list with invalid/unreadable diagnostics, overwrite-confirm named export, footer-free import picker); config UI refinement R6.2 suite 475: global Focus editor WorkType-name-only drag rows with right-click hour-only removal, 8-column stacked hour grid with existing WorkType palette colors for occupied hours, dedicated hour label row below the name and footer-free WorkType picker; global Schedule editor reuses `ScheduleBrush`/`UiPaintGesture`/`ScheduleVisuals` colors over an 8-column stacked 24-hour paint grid with brush picker and right-click reset; global pickers are footer-free single-click select-close with five-row visible sizing and standalone X dialogs drop Cancel while destructive confirmations keep it; config UI refinement R6.1 suite 471: `EquipmentThingSafety` guards apparel tooltip and metadata preview `ThingMaker` behind an active game/current map with localized fallback; auto-import lists are selected-only with footer-free picker and right-click selection-only removal; config UI refinement R5 docs closeout: suite 468 counts/status reconciled, pending in-game runtime checklist in odd/tasks/config-ui-refinement.md L8; config UI refinement R4: global config warning validation recognizes profile-defined synthetic `OrderedWork_*` WorkTypes (real missing defs/mods still warn and stay preserved), profiles consolidation proposal pending user decision; suite 468; config UI refinement R3 part 2: Scheduler/Focus global preset managers/editors and strict global create/update/delete/replace-content backend with previews, blocking target confirmations, invalid-file abort and Scheduler-tab entry sections; suite 466; config UI refinement R3 part 1: explicit `Update global...` action on the equipment/scheduler/focus save/export dialogs with refreshed strict global target picker, target-naming blocking confirmation, `replaceGlobalId` backend path preserving target Name/Id, no local save, invalid-file alert/log abort, adaptive action-button widths and EN/ES/ES-LatAm parity; suite 463; Batch 6 full global config export/import includes the global equipment library, colors and equipment settings in the fixed `Config/OrderedWork/global-config.owconfig.json` snapshot while never touching save-local equipment sets; suite 456; measures-aesthetics final docs pass: General → Work Control summary lists the current settings (drag slot body, zone column, snapshot refresh interval) and no longer lists the removed `Auto-hide scrollbars` option — overflow tracks are always drawn; T1 commit `ccbc77bf`, T2/T3 `884661b1`, T5 `dd971419`; suite 359; equipment workflow refinement L1–L6: split log scopes `Equipment` 64 / `EquipmentSearch` 256 / `EquipmentVerbose` 512 with throttle/dedupe, one plan per tick cycle with pending-as-worn and 600-tick no-op backoff, `WorkDestination` reference for search/anchors/release, anchor as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take + container-cell route for vanilla Wear from a held source; L1 follow-up log quiet cure (lifecycle actionable events only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `OrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed legacy equipment settings/schema migrations, `PolicySource.Legacy`, dressing anchor conversion and `UiBorder` forced overload, plus dead Config helpers; suite 288; Round 52: post-work restore and session-end inventory trim implemented with `PawnWorkOrder.pendingWorkRestore` (policy schema 10), suite 289; Round 53: clothing lifecycle simplification and cleanup cure (T1–T5) — local replace + drop cleanup with no storage destinations, vanilla-drop post-work restore with session anchor/origin search, shared inventory/primary search origin, `equipmentAutoPrimary` and Simple Sidearms coordination, generic vanilla container extraction, pending inventory recognition for `OrderedWork_TakeFromContainer` and container-cell route ordering; suite 299; B1 strict safe-zone active threats; suite 317; B2 hunting 3-state policy (`huntingWeaponMode` with legacy migration, special-weapon exclusion/range-priority finder, pre-work cancel/backoff/fallback and `HuntingMeleePatch`); suite 322; B3 Zones button relocation (Work Control top-bar and Equipment-action zones buttons removed; Schedule Zone module switch row hosts the horizontal Zones button via `ZoneManagerMetrics.DetailsZoneRowWidths`/`UiFlex.Columns`/`UiButtonBar.ButtonEllipsis`); B4 anchors success refinements (route-corridor search union, worn/pending no-downgrade comparison, recorded objective-anchor release with no objective-cell deposit, direct next-WorkType cycle); config module tabs T1–T4 split Mod Settings into six module-centered tabs (General, Equipment, WorkType, Focus, Zones, Advanced) with session-only tab/scroll state and no setting changes; module master switches T1/T2 shorten labels to one keyword and add persisted Focus/Zones/Safe zones root switches (`focusPlanningEnabled`, `zoneSystemEnabled`, `safeZoneModuleEnabled` all default ON, backwards compatible; existing `safeZonesEnabled` unchanged) with hidden module UI and suspended application/release behavior; suite 336; measures-aesthetics T5 adds optional `qualityColors` override storage with no config UI yet; suite 359; measures-aesthetics T6 slice 1 adds WorkType row color swatches and the WorkType tab `Skill capacity colors` section (`skillTintColors`, shared `Dialog_ColorWheelPicker`, live tint borders, whole-mod color reset coverage); measures-aesthetics T6 slice 2 adds dynamic non-negative quality slots, `MergeSlots`, Config Mod Equipment `Quality colors` UI, registry override persistence and quality-tinted card/cell backgrounds replacing dots; suite 363; config color polish fixes safe quality-slot label membership (precomputed known-slot lookup), moves `Reset WorkType colors` into the rules action row and makes both swatch mouse buttons open the picker with reset only via reset buttons; suite 366; quality cell background refinement tints covered pawn Equipment cells by worn quality (no green), keeps reserved yellow and empty default, and updates `CellsLegendWorn` copy; suite 367; missing-mod/new-object tolerance T2b preserves unknown defNames and hand-group marks, excludes unresolved defs from Addable/Available, keeps text rows reorderable and skips them in planning/execution until resolved; suite 380; per-save equipment config T4 adds a save-local equipment set copy and WorkType→set assignment map in an additive `saveEquipmentConfig` Scribe block with one-time migration/seeding (suite 397); per-save equipment T5 routes in-game set load/save/delete and WorkType→set resolution to the save-local container, keeps the global library behind explicit library methods, and clears scoped caches on game lifecycle (suite 405); T6 backend adds tag export/import/replace between the save-local container and the fixed global library with shared name validation, strict file/schema checks, conflict/global replace semantics, pre-import backups and atomic local apply (no UI dialogs yet; suite 419); T7 adds the Save/Load equipment-tag export/import/replace UI (three save-dialog actions, shared `UiNameField`/`SaveNameFieldRules` validation, global source picker, conflict/replace modals and missing-def alerts) with EN/ES/ES-LatAm keys; suite 421; Batch 3b adds the Config Mod global tag manager panel and library-mode editor/load/name dialog over the fixed global library; suite 428.
+Last reviewed: **2026-12-24** (config UI refinement R7.3 docs closeout + JSON structure review suite 485 (docs-only; R7.1–R7.2 status/counts reconciled, JSON persistence structure audited sound and consistent with no refactor needed and noted in `docs/reference/save-and-config.md`): config UI refinement R7.2 suite 485: WorkType clothing group title is `WorkTypes and clothing`, obsolete separate-list notice/spacing removed, row reserve aligns WorkType name, conditional clothing button and color swatch with clean gaps, and the clothing action row adds `Clear all WorkType tags` (disabled without assignments, two-phase 5-second/outside-click confirmation, clears only template assignments, global tags/saves untouched); config UI refinement R7.1 suite 483: global Tag/Schedule/Focus managers and pickers show only name + date with no content preview/tooltips, global config snapshot lists show only name + date, and the global Focus/Schedule editors drop bottom summary/context labels; config UI refinement R6.4 docs closeout suite 479, build 0 warnings/0 errors, localization 0/0, pending runtime validation; config UI refinement R6.3 suite 479: named global config snapshots in the fixed `Config/AbysmalOrderedWork` folder (`*.owconfig.json`, default/prefill `global-config` compatible with legacy file, shared name validation, refreshed strict list with invalid/unreadable diagnostics, overwrite-confirm named export, footer-free import picker); config UI refinement R6.2 suite 475: global Focus editor WorkType-name-only drag rows with right-click hour-only removal, 8-column stacked hour grid with existing WorkType palette colors for occupied hours, dedicated hour label row below the name and footer-free WorkType picker; global Schedule editor reuses `ScheduleBrush`/`UiPaintGesture`/`ScheduleVisuals` colors over an 8-column stacked 24-hour paint grid with brush picker and right-click reset; global pickers are footer-free single-click select-close with five-row visible sizing and standalone X dialogs drop Cancel while destructive confirmations keep it; config UI refinement R6.1 suite 471: `EquipmentThingSafety` guards apparel tooltip and metadata preview `ThingMaker` behind an active game/current map with localized fallback; auto-import lists are selected-only with footer-free picker and right-click selection-only removal; config UI refinement R5 docs closeout: suite 468 counts/status reconciled, pending in-game runtime checklist in odd/tasks/config-ui-refinement.md L8; config UI refinement R4: global config warning validation recognizes profile-defined synthetic `AbysmalOrderedWork_*` WorkTypes (real missing defs/mods still warn and stay preserved), profiles consolidation proposal pending user decision; suite 468; config UI refinement R3 part 2: Scheduler/Focus global preset managers/editors and strict global create/update/delete/replace-content backend with previews, blocking target confirmations, invalid-file abort and Scheduler-tab entry sections; suite 466; config UI refinement R3 part 1: explicit `Update global...` action on the equipment/scheduler/focus save/export dialogs with refreshed strict global target picker, target-naming blocking confirmation, `replaceGlobalId` backend path preserving target Name/Id, no local save, invalid-file alert/log abort, adaptive action-button widths and EN/ES/ES-LatAm parity; suite 463; Batch 6 full global config export/import includes the global equipment library, colors and equipment settings in the fixed `Config/AbysmalOrderedWork/global-config.owconfig.json` snapshot while never touching save-local equipment sets; suite 456; measures-aesthetics final docs pass: General → Work Control summary lists the current settings (drag slot body, zone column, snapshot refresh interval) and no longer lists the removed `Auto-hide scrollbars` option — overflow tracks are always drawn; T1 commit `ccbc77bf`, T2/T3 `884661b1`, T5 `dd971419`; suite 359; equipment workflow refinement L1–L6: split log scopes `Equipment` 64 / `EquipmentSearch` 256 / `EquipmentVerbose` 512 with throttle/dedupe, one plan per tick cycle with pending-as-worn and 600-tick no-op backoff, `WorkDestination` reference for search/anchors/release, anchor as WorkType search + fast local release station, vanilla `JobDefOf.Wear` from outfit stands/apparel sources with explicit-only swap, 3-state `equipmentPrimaryMode`, pending container take + container-cell route for vanilla Wear from a held source; L1 follow-up log quiet cure (lifecycle actionable events only, PreWork/PostWork/Autonomy diagnostics in Verbose, restore summary gated, throttled summaries); suite 314; round 16 drag standardization; Zone Manager Phase A, safe zone weight settings Phase B, Work Control zone column setting/default, Round 32-36 logging/threat gating/comfort weight, Round 37-39 safe-zone switch/default and per-save overrides, Round 40-45 scope picker/reset/dynamic width and bold title work, Round 46 per-map `PawnSafeZoneList.enabledOverride` and normal-zone principal inheritance, Round 47 linked maps model — shared per-save safe config independent of any map, per-map link override, `Shared`/`Unique for this map` scope labels, scope picker without source heirs and disabled resets, pawn shared normal-zone assignment with per-map overrides, Details cleanup; Round 48 zones/safe-zone module legacy removal (no legacy saves accepted, schema 9), removed map-selector link `UiMiniCheck`/metrics, Details switch rows with whole-pawn `Reset overrides`/`Clipboard`, global apply-all normal zone modal; Round 49: apply-all dialog renamed **Assign Area to All Colonists** (no Cancel — X/Esc; side-by-side equal-width **Assign all**/**Unlink & assign all** via `PresetDialogMetrics.SideBySideWidths`, explicit scope tooltips) and localized vanilla area default names (`AreaDefaultLabel` base + vanilla `AreaManager.TryMakeNewAllowed`); suite 288; Round 50: zones/safe-zone module refactored into partial files (`SafeZoneRules` `.Effective`/`.Scope`/`.Zones`, `SafeZoneService` `.Resolution`/`.Lifecycle`, `ZoneAssignmentService` `.Assign`/`.Resolve`, `Dialog_ZoneManager` `.List`/`.SafeZones`/`.MapActions`, `Dialog_WorkControlDetails.Zone` `.Normal`/`.Safe`/`.Clipboard`) with shared helpers (`SafeZoneStore` lookups/effective helpers, `ZoneAssignmentService.IsUsablePawn`/`MatchesAreaIdentity`, `ZoneUiText`, `ZoneColorUi.UnrestrictedSwatch`, `ZoneManagerRects.RowSwatchRect`, `UiPresetDialog.DrawMessage`, scope-picker `TwoPhaseLabel`/`ResetTooltip`) and dead code removed (`ZoneDefinitionStore.cs` deleted, `ZoneDefinition`/`FindDefinition`/`ResolveBindingZoneLabel`/label-only fallback/definitions plumbing removed from `ZonePolicyRules`, legacy `ResolveArea` overload, `SafeZoneStore`/`ZoneAssignmentService`/`UiSpacing`/`WorkPanel` dead members, dead key `AbysmalOrderedWork.Zone.Manager.SafeZoneDragTip`); behavior unchanged; suite 288; Round 51: legacy cleanup audit removed legacy equipment settings/schema migrations, `PolicySource.Legacy`, dressing anchor conversion and `UiBorder` forced overload, plus dead Config helpers; suite 288; Round 52: post-work restore and session-end inventory trim implemented with `PawnWorkOrder.pendingWorkRestore` (policy schema 10), suite 289; Round 53: clothing lifecycle simplification and cleanup cure (T1–T5) — local replace + drop cleanup with no storage destinations, vanilla-drop post-work restore with session anchor/origin search, shared inventory/primary search origin, `equipmentAutoPrimary` and Simple Sidearms coordination, generic vanilla container extraction, pending inventory recognition for `AbysmalOrderedWork_TakeFromContainer` and container-cell route ordering; suite 299; B1 strict safe-zone active threats; suite 317; B2 hunting 3-state policy (`huntingWeaponMode` with legacy migration, special-weapon exclusion/range-priority finder, pre-work cancel/backoff/fallback and `HuntingMeleePatch`); suite 322; B3 Zones button relocation (Work Control top-bar and Equipment-action zones buttons removed; Schedule Zone module switch row hosts the horizontal Zones button via `ZoneManagerMetrics.DetailsZoneRowWidths`/`UiFlex.Columns`/`UiButtonBar.ButtonEllipsis`); B4 anchors success refinements (route-corridor search union, worn/pending no-downgrade comparison, recorded objective-anchor release with no objective-cell deposit, direct next-WorkType cycle); config module tabs T1–T4 split Mod Settings into six module-centered tabs (General, Equipment, WorkType, Focus, Zones, Advanced) with session-only tab/scroll state and no setting changes; module master switches T1/T2 shorten labels to one keyword and add persisted Focus/Zones/Safe zones root switches (`focusPlanningEnabled`, `zoneSystemEnabled`, `safeZoneModuleEnabled` all default ON, backwards compatible; existing `safeZonesEnabled` unchanged) with hidden module UI and suspended application/release behavior; suite 336; measures-aesthetics T5 adds optional `qualityColors` override storage with no config UI yet; suite 359; measures-aesthetics T6 slice 1 adds WorkType row color swatches and the WorkType tab `Skill capacity colors` section (`skillTintColors`, shared `Dialog_ColorWheelPicker`, live tint borders, whole-mod color reset coverage); measures-aesthetics T6 slice 2 adds dynamic non-negative quality slots, `MergeSlots`, Config Mod Equipment `Quality colors` UI, registry override persistence and quality-tinted card/cell backgrounds replacing dots; suite 363; config color polish fixes safe quality-slot label membership (precomputed known-slot lookup), moves `Reset WorkType colors` into the rules action row and makes both swatch mouse buttons open the picker with reset only via reset buttons; suite 366; quality cell background refinement tints covered pawn Equipment cells by worn quality (no green), keeps reserved yellow and empty default, and updates `CellsLegendWorn` copy; suite 367; missing-mod/new-object tolerance T2b preserves unknown defNames and hand-group marks, excludes unresolved defs from Addable/Available, keeps text rows reorderable and skips them in planning/execution until resolved; suite 380; per-save equipment config T4 adds a save-local equipment set copy and WorkType→set assignment map in an additive `saveEquipmentConfig` Scribe block with one-time migration/seeding (suite 397); per-save equipment T5 routes in-game set load/save/delete and WorkType→set resolution to the save-local container, keeps the global library behind explicit library methods, and clears scoped caches on game lifecycle (suite 405); T6 backend adds tag export/import/replace between the save-local container and the fixed global library with shared name validation, strict file/schema checks, conflict/global replace semantics, pre-import backups and atomic local apply (no UI dialogs yet; suite 419); T7 adds the Save/Load equipment-tag export/import/replace UI (three save-dialog actions, shared `UiNameField`/`SaveNameFieldRules` validation, global source picker, conflict/replace modals and missing-def alerts) with EN/ES/ES-LatAm keys; suite 421; Batch 3b adds the Config Mod global tag manager panel and library-mode editor/load/name dialog over the fixed global library; suite 428.
 
 ## Settings layout
 
-Mod Settings → Ordered Work has six module-centered tabs (tab selection and per-tab
+Mod Settings → Abysmal Ordered Work has six module-centered tabs (tab selection and per-tab
 scroll offsets/measured heights are session-only UI state, never scribed or written to
 JSON). Each tab uses the same collapsible sections that start **expanded**
-(`OrderedWorkMod.DrawSettingsSection` over `UiCollapsibleSection`; only collapsed keys
+(`AbysmalOrderedWorkMod.DrawSettingsSection` over `UiCollapsibleSection`; only collapsed keys
 are tracked in a non-persisted set on the mod instance) and one shared scroll body whose
 size/offset are kept per tab (`SettingsTabScrollState`). Integer sliders share
 `DrawSettingsSlider`, one row at `UiSpacing.ControlHeight` with rounding. A module master
@@ -54,16 +54,16 @@ switch, where one exists, is the first row before the sections.
   margin/count/radius and overlap warning remain behavior settings of Equipment
   and appear only there; the debug overlay appears only here.
 
-The section header keys `OrderedWork.Config.General.GeneralSection` (`General`)
-and `OrderedWork.Config.General.WorkControlSection` (`Work Control`) are unchanged.
+The section header keys `AbysmalOrderedWork.Config.General.GeneralSection` (`General`)
+and `AbysmalOrderedWork.Config.General.WorkControlSection` (`Work Control`) are unchanged.
 
 ## Equipment set scope (T5, T6 backend, T7 UI)
 
 The T6 backend (`EquipmentSetSnapshotService`/`EquipmentConfigSnapshotService`) exports
-tags into the fixed global library `Config/OrderedWork/EquipmentSets`, imports a global
+tags into the fixed global library `Config/AbysmalOrderedWork/EquipmentSets`, imports a global
 source as a fresh save-local copy with a readable unique name, and replaces a local
 target's content while preserving its name/id; backups go to
-`Config/OrderedWork/backups/import-<yyyyMMddHHmmss>.owcfg.json`, invalid files abort
+`Config/AbysmalOrderedWork/backups/import-<yyyyMMddHHmmss>.owcfg.json`, invalid files abort
 with structured errors plus log diagnostics. T7 exposes it through `Dialog_EquipmentSetName`
 (`Save` / `Export` / `Save & Export`, red-border shared name validation, disabled actions
 until valid and a conflict modal that retries with `replaceGlobalId`) and
@@ -88,7 +88,7 @@ follow the same fixed-global-only, preview/review, blocking-confirmation, missin
 and no-active-save-mutation contract (R3 part 2).
 
 During a loaded game, equipment sets and the WorkType→set assignment map are save-local
-(`OrderedWorkGameComponent.saveEquipmentConfig`). The editor Save/Load/New/Delete, pickers,
+(`AbysmalOrderedWorkGameComponent.saveEquipmentConfig`). The editor Save/Load/New/Delete, pickers,
 pawn Equipment tab, WorkType palette, planning, execution, autonomy, pre-work and inventory
 cleanup all read/write that container; `EquipmentSetStore.LoadLibraryAll`/`SaveLibrary`/
 `DeleteLibrary` are the explicit global-library methods used by migration and the
@@ -101,19 +101,19 @@ references.
 ## Safe zones
 
 Mod Settings → Zones → **Safe zones** (`general-safezones`,
-`OrderedWork.Config.General.SafeZoneSection`). Top-level `Enable zones system`
-(`OrderedWork.Config.General.ZoneSystemEnabled`/`…Tip`, `zoneSystemEnabled` default true) and child
-`Enable safe zones` (`OrderedWork.Config.General.SafeZoneModuleEnabled`/`…Tip`, `safeZoneModuleEnabled`
+`AbysmalOrderedWork.Config.General.SafeZoneSection`). Top-level `Enable zones system`
+(`AbysmalOrderedWork.Config.General.ZoneSystemEnabled`/`…Tip`, `zoneSystemEnabled` default true) and child
+`Enable safe zones` (`AbysmalOrderedWork.Config.General.SafeZoneModuleEnabled`/`…Tip`, `safeZoneModuleEnabled`
 default true) gate the existing per-save inheriting default: when either root is off the child
 controls and safe-zone UI are hidden and safe-zone evaluation is suspended; when both are on the
-section shows the `Enable safe zones (inheriting default)` checkbox first (`OrderedWork.Config.General.SafeZonesEnabled` and its `Tip` key,
+section shows the `Enable safe zones (inheriting default)` checkbox first (`AbysmalOrderedWork.Config.General.SafeZonesEnabled` and its `Tip` key,
 round 37/38; round 39+ reads/writes the per-save
-`OrderedWorkGameComponent.safeZoneDefaultEnabled` through `SafeZoneStore.CopyDefaultEnabled`/
+`AbysmalOrderedWorkGameComponent.safeZoneDefaultEnabled` through `SafeZoneStore.CopyDefaultEnabled`/
 `SaveDefaultEnabled` (new saves default Off, no ModSettings seeding since Round 48), and notifies
 `SafeZoneTriggers.Notify(SafeZoneTrigger.Manual, null)` immediately), an info label
-(`OrderedWork.Config.General.SafeZoneWeightsInfo`: weights are normalized into a 0..1
+(`AbysmalOrderedWork.Config.General.SafeZoneWeightsInfo`: weights are normalized into a 0..1
 safety score, 0..100 each) and five slider rows drawn with
-`OrderedWorkMod.DrawSafeZoneWeightSlider` (label `…Weight: {0}` and a row tooltip):
+`AbysmalOrderedWorkMod.DrawSafeZoneWeightSlider` (label `…Weight: {0}` and a row tooltip):
 
 | Setting | Scribe key | Default | Range | Tooltip (EN) |
 |---|---|---:|---|---|
@@ -124,7 +124,7 @@ safety score, 0..100 each) and five slider rows drawn with
 | Distance weight | `safeZoneDistanceWeight` | 20 | 0..100 | Weight of the distance between the pawn and the zone. |
 
 Values are clamped on load and on draw (`SafeZoneWeights.Clamp`, 0..100) and read by the
-safe-zone assigner through `OrderedWorkSettings.CurrentSafeZoneWeights`. The weight total
+safe-zone assigner through `AbysmalOrderedWorkSettings.CurrentSafeZoneWeights`. The weight total
 (`SafeZoneWeights.Total` = `BaseTotal` + comfort, 115 by default) normalizes the weighted
 sum into a 0..1 safety score; the legacy four-component overload keeps the `BaseTotal`
 denominator. The comfort component is `ComfortScore` = 0.30 × cells/120 + 0.25 ×
@@ -154,7 +154,7 @@ Own (the per-map reset button and `Dialog_PawnZoneScopePicker` were removed in R
 read-only `Inherited: On/Off` card and `Open Zone Manager` button were removed earlier). The
 left Zone column shows a normal-zone per-map override switch row (`Unique for this map: On/Off`
 via `ResolveNormalZoneOverrideSwitch`/`ToggleNormalZoneLink`) laid out horizontally beside the
-**Zones** button (`OrderedWork.Zone.Open`/`OpenTip`; `ZoneManagerMetrics.DetailsZoneRowWidths`,
+**Zones** button (`AbysmalOrderedWork.Zone.Open`/`OpenTip`; `ZoneManagerMetrics.DetailsZoneRowWidths`,
 `UiFlex.Columns`, `UiButtonBar.ButtonEllipsis`) that opens `Dialog_ZoneManager(detailZoneMap)`
 for the selected/pawn map and is disabled without a map (B3 removed the Zones button from the
 Work Control top bar and the Equipment details action row), plus `Clipboard` copy/replace of the
@@ -214,7 +214,7 @@ switch (max 160). Rows remove by right-click only (double-click no longer remove
 ## Safe-zone logging
 
 Mod Settings → Advanced → **Diagnostics** has a `Safe zones` log checkbox
-(`OrderedWork.Config.General.LogSafeZone`, `OrderedWorkLogCategory.SafeZone`, bit 128,
+(`AbysmalOrderedWork.Config.General.LogSafeZone`, `AbysmalOrderedWorkLogCategory.SafeZone`, bit 128,
 included in `All`). When enabled, `SafeZoneService` logs `[SafeZone]` trigger/evaluate/assign
 and skip lines (pawn, trigger, source, current/target, selection/score/fallback/threat flags,
 eligibility state and skip reason) plus the Round 35 diagnostics: `threatNeed`, `threats`,
@@ -240,7 +240,7 @@ line report filtering. With it off, no safe-zone lines are written.
 
 ## Enable/disable
 
-`OrderedWorkSettings.equipmentEnabled` (default `true`).
+`AbysmalOrderedWorkSettings.equipmentEnabled` (default `true`).
 
 When off:
 
@@ -288,12 +288,12 @@ migration were removed in Round 51 (breaking config: old configs keep the defaul
 
 ## Container and storage extraction (vanilla API)
 
-Vanilla keeps items in two storage models and Ordered Work reads both through the
+Vanilla keeps items in two storage models and Abysmal Ordered Work reads both through the
 vanilla APIs instead of hardcoded building types:
 
 - **Spawned storage** (`Building_Storage`, shelves, stockpiles): items stay spawned on
   map cells through `SlotGroup`/`ISlotGroupParent` and
-  `StoreUtility.CurrentHaulDestinationOf(thing)` is the slot group parent. Ordered Work
+  `StoreUtility.CurrentHaulDestinationOf(thing)` is the slot group parent. Abysmal Ordered Work
   targets the spawned item with the existing cell, reach and reservation checks.
 - **Buildings that own a `ThingOwner`** (`IThingHolder` + `IHaulSource`):
   `Building_OutfitStand` (Odyssey), `Building_KidOutfitStand` (Biotech),
@@ -370,7 +370,7 @@ Job shapes follow vanilla:
   apparel's parent holder, walks to its `InteractionCell`, removes the piece through
   `IApparelSource.RemoveApparel` and wears it with vanilla drop of replaced apparel;
   it does not check `ApparelSourceEnabled` and never swaps old clothing onto the
-  stand. `OrderedWork_WearFromOutfitStand_*` defs remain recognized for old saves and
+  stand. `AbysmalOrderedWork_WearFromOutfitStand_*` defs remain recognized for old saves and
   the legacy driver mirrors vanilla reservation/GotoCell/removal, but new jobs never
   emit them. Generic `ThingOwner` containers without `IApparelSource` take into
   inventory first (`NeedsTakeStepBeforeWear`) then queue the inventory wear job;
@@ -378,9 +378,9 @@ Job shapes follow vanilla:
   `JobDriver_Equip` completes (`RemoveHeldWeapon`, `MakeRoomFor`, `AddEquipment`), with
   no stand swap. Weapons in any other `IThingHolder` building (including generic
   `IApparelSource` holders, `NeedsTakeStepBeforeEquip`) use
-  `OrderedWork_TakeFromContainer` then `OrderedWork_EquipFromInventory`;
+  `AbysmalOrderedWork_TakeFromContainer` then `AbysmalOrderedWork_EquipFromInventory`;
 - inventory stock held by a building (for example books in a bookcase):
-  `OrderedWork_TakeFromContainer` instead of `TakeInventory`. These container take
+  `AbysmalOrderedWork_TakeFromContainer` instead of `TakeInventory`. These container take
   jobs are reported by `EquipmentDressTracker.PendingInventory`, so the pawn
   Inventory view shows the incoming card and Addable does not offer the queued
   copy twice. Concrete job ordering (`EquipmentJobOrderer` + pure
@@ -395,7 +395,7 @@ Job shapes follow vanilla:
 
 ## Drag destination preview
 
-`OrderedWorkSettings.equipmentApparelDragGap` (default `true`), shown in General
+`AbysmalOrderedWorkSettings.equipmentApparelDragGap` (default `true`), shown in General
 settings as `Show apparel drag slot body`.
 
 - On: lists reserve a phantom slot body at the drag destination and shift the
@@ -418,7 +418,7 @@ destination slot, so it paints in place with no gap or insertion line. The old
 dead) was replaced by `UiDragGhost.DestinationBodyEnabled`. See
 `docs/explanation/equipment-drag-model.md`.
 
-`OrderedWorkSettings.workControlDragSlotBody` (default `true`), shown in General
+`AbysmalOrderedWorkSettings.workControlDragSlotBody` (default `true`), shown in General
 settings as `Show Work Control drag slot body`.
 
 - On: Work Control card and palette drags reserve a phantom slot body at the drop position and lift the dragged source card from its slot.
@@ -430,9 +430,9 @@ Work Control scoped and independent from `equipmentApparelDragGap`; read through
 
 ## Work Control zone column
 
-`OrderedWorkSettings.workControlZoneColumn` (scribed key `workControlZoneColumn`, default
+`AbysmalOrderedWorkSettings.workControlZoneColumn` (scribed key `workControlZoneColumn`, default
 `true`), shown in General tab -> Work Control as `Show Work Control zone column`
-(`OrderedWork.Config.General.WorkControlZoneColumn` and its `Tip` key). Older configs
+(`AbysmalOrderedWork.Config.General.WorkControlZoneColumn` and its `Tip` key). Older configs
 without the version stamp (`workControlZoneColumnVersion`) migrate to `true` through
 `ZonePolicyRules.ResolveWorkControlZoneColumn`; an explicit saved `false` survives once the
 current version is stored.
@@ -451,12 +451,12 @@ current version is stored.
 - Off: hides the zone column; every Work Control metric stays unchanged.
 
 The same setting is toggled from the Work Control top-bar `Zone column` button
-(`OrderedWork.WorkControl.ZoneColumn` and its `Tip` key, highlighted while on). It applies
+(`AbysmalOrderedWork.WorkControl.ZoneColumn` and its `Tip` key, highlighted while on). It applies
 immediately, persists with the mod settings and is unrelated to the Equipment system.
 
 ## Quality colors
 
-`OrderedWorkSettings.qualityColors` (`List<QualityColorEntry>`, Scribe key `qualityColors`) persists quality color overrides edited in Config Mod → Equipment → `Quality colors`. Each `QualityColorEntry` stores `quality` (any non-negative slot; built-in slots 0..6 are Awful, Poor, Normal, Good, Excellent, Masterwork, Legendary) and `r`/`g`/`b` floats. On load the slot clamps to `>= 0` with no upper cap and RGB clamps to 0..1 (non-finite values clamp to 0), and a null list becomes empty; a missing `qualityColors` key or an empty list means "no overrides" and every slot falls back to the default palette. The default palette is defined in pure `Source/OrderedWork.Core/QualityColorRules.cs`: muted gray (Awful), brown (Poor), light (Normal), green (Good), blue (Excellent), purple (Masterwork) and gold (Legendary), all opaque with readable luminance on dark panels; slots >= 7 derive deterministic distinct golden-angle HSV colors lightened toward white for dark-panel readability. `QualityColorRules` also owns lower-only slot/RGB clamping, override resolution, sorted-unique `MergeSlots(known, overrides)` for the config list and `#RRGGBB` hex formatting/parsing. `Source/UI/Layout/QualityColorRegistry.cs` resolves arbitrary non-negative slots (`GetColor(QualityCategory)`/`GetColor(int)`, `TryGetColor`) and exposes `SetOverride`, `ClearOverride`, `ClearAllOverrides`, `HasOverride`, `HasAnyOverride` and `Invalidate()`; edits persist sorted overrides to `settings.qualityColors` and read live with no static `Pawn`/`Thing`/`Game` cache or per-frame disk work. The Config Mod swatch opens the shared wheel on either mouse button; per-slot `ClearOverride` remains a registry helper while the UI resets through `Reset quality colors` (`ClearAllOverrides`). `Source/UI/Layout/QualityUi.cs` draws colored quality labels (restoring `GUI.color`/`Text.Font`) and opaque quality-tinted `CardBackground` fills for concrete-item cards/rows instead of dots/badges. `OrderedWorkMod.ResetAllSettings` clears `qualityColors` and invalidates `QualityColorRegistry` along with the WorkType/skill color lists; existing configs without the key keep defaults safely. The pawn Equipment workspace (`Dialog_WorkControlDetails.Equipment.Pawn.Cells.cs`) reuses `QualityUi.CardBackground(UiColors.Card, shown)` for covered cells so the worn piece's quality tints the cell (default `UiColors.Card` when it has no quality; no green fill), while reserved/blocked cells without a worn piece keep `UiColors.PreviewWarningFill`, empty cells keep `UiColors.Card` and selection/hover/forced borders are unchanged; `OrderedWork.Equipment.CellsLegendWorn` (EN/ES/ES-LatAm) describes quality color, yellow, gray/default and L forced.
+`AbysmalOrderedWorkSettings.qualityColors` (`List<QualityColorEntry>`, Scribe key `qualityColors`) persists quality color overrides edited in Config Mod → Equipment → `Quality colors`. Each `QualityColorEntry` stores `quality` (any non-negative slot; built-in slots 0..6 are Awful, Poor, Normal, Good, Excellent, Masterwork, Legendary) and `r`/`g`/`b` floats. On load the slot clamps to `>= 0` with no upper cap and RGB clamps to 0..1 (non-finite values clamp to 0), and a null list becomes empty; a missing `qualityColors` key or an empty list means "no overrides" and every slot falls back to the default palette. The default palette is defined in pure `Source/AbysmalOrderedWork.Core/QualityColorRules.cs`: muted gray (Awful), brown (Poor), light (Normal), green (Good), blue (Excellent), purple (Masterwork) and gold (Legendary), all opaque with readable luminance on dark panels; slots >= 7 derive deterministic distinct golden-angle HSV colors lightened toward white for dark-panel readability. `QualityColorRules` also owns lower-only slot/RGB clamping, override resolution, sorted-unique `MergeSlots(known, overrides)` for the config list and `#RRGGBB` hex formatting/parsing. `Source/UI/Layout/QualityColorRegistry.cs` resolves arbitrary non-negative slots (`GetColor(QualityCategory)`/`GetColor(int)`, `TryGetColor`) and exposes `SetOverride`, `ClearOverride`, `ClearAllOverrides`, `HasOverride`, `HasAnyOverride` and `Invalidate()`; edits persist sorted overrides to `settings.qualityColors` and read live with no static `Pawn`/`Thing`/`Game` cache or per-frame disk work. The Config Mod swatch opens the shared wheel on either mouse button; per-slot `ClearOverride` remains a registry helper while the UI resets through `Reset quality colors` (`ClearAllOverrides`). `Source/UI/Layout/QualityUi.cs` draws colored quality labels (restoring `GUI.color`/`Text.Font`) and opaque quality-tinted `CardBackground` fills for concrete-item cards/rows instead of dots/badges. `AbysmalOrderedWorkMod.ResetAllSettings` clears `qualityColors` and invalidates `QualityColorRegistry` along with the WorkType/skill color lists; existing configs without the key keep defaults safely. The pawn Equipment workspace (`Dialog_WorkControlDetails.Equipment.Pawn.Cells.cs`) reuses `QualityUi.CardBackground(UiColors.Card, shown)` for covered cells so the worn piece's quality tints the cell (default `UiColors.Card` when it has no quality; no green fill), while reserved/blocked cells without a worn piece keep `UiColors.PreviewWarningFill`, empty cells keep `UiColors.Card` and selection/hover/forced borders are unchanged; `AbysmalOrderedWork.Equipment.CellsLegendWorn` (EN/ES/ES-LatAm) describes quality color, yellow, gray/default and L forced.
 
 ## Pre-work dressing
 
@@ -469,8 +469,8 @@ Do not invent a worktable mapping.
 
 ## Log scopes (Diagnostics)
 
-`OrderedWorkLogCategory` splits equipment logging into three independent bits
-(`OrderedWorkLogRouting` + `EquipmentDiagnostics`):
+`AbysmalOrderedWorkLogCategory` splits equipment logging into three independent bits
+(`AbysmalOrderedWorkLogRouting` + `EquipmentDiagnostics`):
 
 | Bit | Value | Checkbox (Advanced) | Scope |
 |---|---:|---|---|
@@ -483,7 +483,7 @@ require `SafeZone` + `EquipmentVerbose` (512) while the map summary stays on
 `SafeZone` alone. `All = 1023`; default is `0`. Short-job cycles with no
 required jobs emit zero lifecycle lines; PreWork begin/allowed/no-jobs/noop
 diagnostics and remaining lifecycle summaries are deduped per pawn + signature
-with a 600-tick throttle (`OrderedWorkLogThrottle`), and anchor/search summaries
+with a 600-tick throttle (`AbysmalOrderedWorkLogThrottle`), and anchor/search summaries
 are throttled through the same pure helper. Post-work restore only logs a
 lifecycle summary when jobs are queued
 (`PendingWorkRestoreRules.ShouldLogRestoreSummary`); clearing a session with no
@@ -491,7 +491,7 @@ queued jobs logs `[PostWork] cleared` only in `EquipmentVerbose` (512). Technica
 are never gated. `EquipmentDiagnostics.Log` remains only as a legacy call-site
 entry point whose plan/probe tags, including the PreWork/PostWork/Autonomy
 diagnostics, route to `EquipmentVerbose`
-(`OrderedWorkLogRouting.LegacyEquipmentLogCategory`).
+(`AbysmalOrderedWorkLogRouting.LegacyEquipmentLogCategory`).
 ## Biocoded items
 
 - `CompBiocodable` is checked for apparel, equipped primary and inventory stock.
@@ -517,7 +517,7 @@ inventory from saturating.
   PUAH-hauled and PUAH queues its unload job after the dress jobs; the unload
   request is queued only after the equipment jobs, so PUAH cannot unload before
   the outfit is worn.
-- Without PUAH: one `OrderedWork_CleanInventory` job releases every targeted
+- Without PUAH: one `AbysmalOrderedWork_CleanInventory` job releases every targeted
   stack at a compatible anchor station when a selected/reachable anchor is near
   the pawn or work destination and has a free drop cell next to its
   `InteractionCell`; otherwise it drops at the pawn's own cell. The optional
@@ -554,7 +554,7 @@ inventory from saturating.
   and uses a free cell near the anchor `InteractionCell`; without a valid anchor
   or cell the release falls back to the pawn cell. There is no cleanup-basket
   flag (`allowCleanupDrop`, `CleanupDestination` and storage routing stay
-  removed); with PUAH only mark/handoff runs and Ordered Work does no routing.
+  removed); with PUAH only mark/handoff runs and Abysmal Ordered Work does no routing.
   Vanilla replaced-clothing drops on wear stay untouched (`storeReplaced: false`).
 - A per-pawn 2500-tick cooldown and a 16-item cap bound `Equip now` / autonomous
   / pre-work cleanup jobs; post-work restore is a single per-session pass
@@ -625,7 +625,7 @@ Pre-work timing:
 - this is what lets force/mandatory primary choices take effect before hunting, mining, construction or bills begin.
 
 Hunting 3-state policy:
-- `huntingWeaponMode` (`HuntingWeaponMode` enum: `Vanilla = 0`, `SearchRanged = 1`, `MeleeFallback = 2`; default `SearchRanged`) replaces the old `allowMeleeUnarmedHunting` boolean in Equipment tab → Equipment system with the segmented `Hunting policy: Vanilla / Search ranged / Melee fallback` control (`DrawHuntingWeaponMode`; EN/ES/ES-LatAm keys `OrderedWork.Config.General.HuntingWeaponMode*`, per-option labels/tooltips).
+- `huntingWeaponMode` (`HuntingWeaponMode` enum: `Vanilla = 0`, `SearchRanged = 1`, `MeleeFallback = 2`; default `SearchRanged`) replaces the old `allowMeleeUnarmedHunting` boolean in Equipment tab → Equipment system with the segmented `Hunting policy: Vanilla / Search ranged / Melee fallback` control (`DrawHuntingWeaponMode`; EN/ES/ES-LatAm keys `AbysmalOrderedWork.Config.General.HuntingWeaponMode*`, per-option labels/tooltips).
 - Legacy configs without `huntingWeaponMode` migrate read-only: old `allowMeleeUnarmedHunting = true` → `MeleeFallback`; `false`/absent → `SearchRanged`. Saves write only `huntingWeaponMode`; unknown values normalize to `SearchRanged`.
 - Pure `HuntingWeaponRules` metadata (`IsRanged`, `HasProjectile`, `EffectiveRange`, `Explosive`, `Throwable`, `Launcher`, `SingleUse`, `Reloadable`, `Conditional`) conservatively excludes grenades/throwables, launchers, explosive, single-use and reloadable/conditional/effect weapons (S6). `HuntingWeaponAdapter` reads `ThingDef.Verbs`/`VerbProperties` (`range × RangedWeapon_RangeMultiplier`), `ProjectileProperties` (damage/explosion/spawn/beam), comps by type-name keywords (`Explosive`, `Throwable`, `Reloadable`, `Charged`, `Ability`, `Targeter`), tags/thing categories and verb classes (`Verb_Shoot` family only; `ShootOneUse`/`LaunchProjectile`/beam/spawn/conditional variants excluded) with no `ThingMaker` and no `CompUniqueWeapon` probe.
 - `HuntingWeaponRules.TrySelectBest` prioritizes greatest effective range, then `WeaponComparer.Score`, then quality, then deterministic def-name tie-break. `EquipmentStockService.FindBestHuntingWeapon` searches pawn inventory, spawned ground/storage and player `ThingOwner` containers through the existing search origin/anchors/work destination with ownership, forbidden, reachability, reservation, biocode and pending-thing gates; worn primary is checked through `HasUsableRangedHuntingWeapon`.
@@ -638,7 +638,7 @@ Primary control and Simple Sidearms compatibility:
   `Secondary = 1`, `Primary = 2`; default `Secondary`) is one 3-state control
   in Equipment tab → Equipment system labeled `Automatic primary/tool: Off / Secondary
   / Primary` with per-option tooltips.
-- `Off`: Ordered Work performs no automatic primary or work-tool selection or
+- `Off`: Abysmal Ordered Work performs no automatic primary or work-tool selection or
   switching anywhere (pre-work, autonomy, post-work restore and equipment
   plans); `EquipmentPrimaryPlanner` emits no automatic primary/tool jobs.
   Explicit player actions (`Equip now`, the `Equip` primary button,
@@ -646,11 +646,11 @@ Primary control and Simple Sidearms compatibility:
   run as explicit intent.
 - `Secondary`: enabled but subordinate to another managing mod. With Simple
   Sidearms loaded, Simple Sidearms owns **all hand/primary weapon and tool
-  choice**; Ordered Work still records and displays the requirement, yields via
+  choice**; Abysmal Ordered Work still records and displays the requirement, yields via
   the rule and lock patch, and does not fight it with equip jobs. Without Simple
-  Sidearms loaded, Ordered Work acts normally. An explicit Simple Sidearms
-  forced weapon/unarmed intent also suppresses Ordered Work primary changes.
-- `Primary`: Ordered Work prioritizes its own primary/tool choice even when
+  Sidearms loaded, Abysmal Ordered Work acts normally. An explicit Simple Sidearms
+  forced weapon/unarmed intent also suppresses Abysmal Ordered Work primary changes.
+- `Primary`: Abysmal Ordered Work prioritizes its own primary/tool choice even when
   Simple Sidearms is loaded; the planner does not yield and the lock patch does
   not yield. Because Simple Sidearms' own weapon/tool management cannot be
   detected, the UI shows a clear warning that the other mod's own weapon/tool
@@ -669,25 +669,25 @@ Primary control and Simple Sidearms compatibility:
   coordination warning uses the documented `Secondary + loaded` and `Primary +
   loaded` assumptions instead of reading that setting.
 - Pure rule `PrimaryControlRules.Resolve(mode, sidearmsLoaded)` returns `Mode`,
-  `Owner` (`Off`/`Sidearms`/`OrderedWork`), `Conflict`, `Warning`, `Info`,
+  `Owner` (`Off`/`Sidearms`/`AbysmalOrderedWork`), `Conflict`, `Warning`, `Info`,
   `AutomaticOff`, `AllowAutomaticPrimary`, `SidearmsOwnsPrimary` and
-  `OrderedWorkOwnsPrimary`:
+  `AbysmalOrderedWorkOwnsPrimary`:
 
 | Mode | Sidearms loaded | Owner | Allow automatic primary | Conflict/Warning | Info | UI message |
 |---|---|---|---|---|---|---|
 | Off | no | Off | no (explicit only) | no | yes | automatic primary/tool off |
 | Off | yes | Off | no (explicit only) | no | yes | automatic primary/tool off |
-| Secondary | no | OrderedWork | yes | no | no | none (normal Ordered Work primary) |
+| Secondary | no | AbysmalOrderedWork | yes | no | no | none (normal Abysmal Ordered Work primary) |
 | Secondary | yes | Sidearms | no | no | yes | Simple Sidearms owns the primary choice |
-| Primary | no | OrderedWork | yes | no | no | none (normal Ordered Work primary) |
-| Primary | yes | OrderedWork | yes | **yes** | no | conflict warning with advice |
+| Primary | no | AbysmalOrderedWork | yes | no | no | none (normal Abysmal Ordered Work primary) |
+| Primary | yes | AbysmalOrderedWork | yes | **yes** | no | conflict warning with advice |
 
 - The conflict warning advises disabling Simple Sidearms' own weapon/tool
   management to avoid conflicts, or switching the mode to `Secondary` or `Off`.
 - The warning/info is shown in Equipment settings under the 3-state control and
-  appended to the Equipment gizmo tooltip (`OrderedWorkMod.PrimaryControlStatusText`
+  appended to the Equipment gizmo tooltip (`AbysmalOrderedWorkMod.PrimaryControlStatusText`
   is shared by both).
-- Without Simple Sidearms, the normal Ordered Work primary rules apply; the
+- Without Simple Sidearms, the normal Abysmal Ordered Work primary rules apply; the
   work-tool pass runs before forced/mandatory/tag primary, checks inventory-only
   items for positive equipped offsets using the same dynamic `StatIndex` as Work
   Control, keeps a qualifying tool already in hand, and otherwise equips the
@@ -707,7 +707,7 @@ Missing mods and Defs:
 
 Save scope (T4/T5/T10): each save stores its own local copy of the equipment sets plus the
 WorkType→set assignment map in the additive `saveEquipmentConfig` Scribe block of
-`OrderedWorkGameComponent`; existing saves copy the current global library/profile once on
+`AbysmalOrderedWorkGameComponent`; existing saves copy the current global library/profile once on
 load, new saves are seeded at `StartedNewGame` from the global Tags auto-import settings
 (None/Lista with optional WorkType include union/Todo), and once the migration marker is set
 the save never re-syncs from global files. New saves also keep an additive exact-name
@@ -784,6 +784,6 @@ Advanced:
 
 ## Global configuration export/import (Batch 6 + R6.3)
 
-Mod Settings → **Advanced → Global configuration** exports/imports the whole global configuration as named portable perfect-copy snapshots (`<validated name>.owconfig.json`) directly in the fixed `Config/OrderedWork` folder; the export name is prefilled with `global-config`, so the legacy `global-config.owconfig.json` remains compatible without migration and other named snapshots coexist. It includes the global equipment set library (`Config/OrderedWork/EquipmentSets`), quality/WorkType/skill colors, equipment/tuning switches and the WorkType profile. Export validates the name (shared `SaveNameRules`), lists existing snapshots, confirms overwrite naming the target, keeps the overwritten target's `.bak` and never touches other snapshot files or live state; import lists all found snapshots with name + date only and a minimal Invalid marker (R7.1), alerts and logs then aborts on an invalid/unreadable selection, validates strictly, writes a backup under `Config/OrderedWork/backups/`, replaces only global libraries/settings after a blocking confirmation, preserves unknown defs with warnings, never touches save-local equipment sets or the active save, and requires a restart to apply the imported profile.
+Mod Settings → **Advanced → Global configuration** exports/imports the whole global configuration as named portable perfect-copy snapshots (`<validated name>.owconfig.json`) directly in the fixed `Config/AbysmalOrderedWork` folder; the export name is prefilled with `global-config`, so the legacy `global-config.owconfig.json` remains compatible without migration and other named snapshots coexist. It includes the global equipment set library (`Config/AbysmalOrderedWork/EquipmentSets`), quality/WorkType/skill colors, equipment/tuning switches and the WorkType profile. Export validates the name (shared `SaveNameRules`), lists existing snapshots, confirms overwrite naming the target, keeps the overwritten target's `.bak` and never touches other snapshot files or live state; import lists all found snapshots with name + date only and a minimal Invalid marker (R7.1), alerts and logs then aborts on an invalid/unreadable selection, validates strictly, writes a backup under `Config/AbysmalOrderedWork/backups/`, replaces only global libraries/settings after a blocking confirmation, preserves unknown defs with warnings, never touches save-local equipment sets or the active save, and requires a restart to apply the imported profile.
 
 > Migrated content: see the corresponding feature/operations doc; this reference is retained for lookup.

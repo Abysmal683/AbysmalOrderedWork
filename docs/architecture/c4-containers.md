@@ -1,10 +1,10 @@
 ---
-title: Ordered Work — C4 containers
+title: Abysmal Ordered Work — C4 containers
 owner: TBD
 sources:
-  - Source/OrderedWork.csproj
-  - Source/OrderedWork.Core/OrderedWork.Core.csproj
-  - Tests/OrderedWork.Tests/OrderedWork.Tests.csproj
+  - Source/AbysmalOrderedWork.csproj
+  - Source/AbysmalOrderedWork.Core/AbysmalOrderedWork.Core.csproj
+  - Tests/AbysmalOrderedWork.Tests/AbysmalOrderedWork.Tests.csproj
 verified: 9ba4402
 status: draft
 ---
@@ -13,9 +13,9 @@ status: draft
 
 | Container | Tech | Role |
 |---|---|---|
-| OrderedWork.dll | C# (RimWorld mod) | Harmony patches, UI, jobs, services |
-| OrderedWork.Core.dll | C# (pure Core) | Models, resolver, editor context (testable without RimWorld) |
-| OrderedWork.Tests | C# test runner | Core/profile rules (327/327) |
+| AbysmalOrderedWork.dll | C# (RimWorld mod) | Harmony patches, UI, jobs, services |
+| AbysmalOrderedWork.Core.dll | C# (pure Core) | Models, resolver, editor context (testable without RimWorld) |
+| AbysmalOrderedWork.Tests | C# test runner | Core/profile rules (327/327) |
 
 ## Notes
 

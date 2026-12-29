@@ -18,7 +18,7 @@ This is the working checklist for every feature, patch or refactor. Read it befo
 - Plan modularity before writing code. Do not grow a file first and split it later.
 - One behavior, one owner. Do not duplicate selection, rendering, planning or tooltip logic between screens.
 - Reuse existing components before creating a new one.
-- Pure rules stay in `OrderedWork.Core`; RimWorld/UI adapters stay outside.
+- Pure rules stay in `AbysmalOrderedWork.Core`; RimWorld/UI adapters stay outside.
 - Do not add an interface until there is a second implementation, a test fake or a real consumer.
 - No per-frame work, logs or disk reads.
 - No static `Pawn` or `Thing` retention. Use `ConditionalWeakTable` when retention is unavoidable.

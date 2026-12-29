@@ -16,7 +16,7 @@ Accepted.
 
 ## Context
 
-RimWorld priorities are 0–4. Ordered Work supports arbitrary ordering beyond 4 levels (dense ranks 1..N) for per-pawn work orders, so users can express fine-grained preference without losing granularity.
+RimWorld priorities are 0–4. Abysmal Ordered Work supports arbitrary ordering beyond 4 levels (dense ranks 1..N) for per-pawn work orders, so users can express fine-grained preference without losing granularity.
 
 ## Decision
 

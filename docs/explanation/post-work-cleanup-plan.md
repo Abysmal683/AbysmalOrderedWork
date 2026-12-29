@@ -54,7 +54,7 @@ inventory trim are implemented; runtime in-game validation remains pending.
   anchor or the pawn cell.
 - `EquipmentDressTracker` tracks the equipment jobs that belong to one dress
   attempt, can cancel them, and reports pending apparel/equipment/inventory
-  (including `OrderedWork_TakeFromContainer` jobs) for the pawn workspace.
+  (including `AbysmalOrderedWork_TakeFromContainer` jobs) for the pawn workspace.
 - `EquipmentTransferService` stores a replaced primary/apparel or drops it near
   the pawn when storage fails.
 - `EquipmentExecutionService.DropNonRequiredInventory` remains manual UI cleanup.
@@ -141,10 +141,10 @@ It ignores items that are still required by:
 
 When PUAH is detected at runtime, those non-required items are registered with
 `CompHauledToInventory`; the unload request is queued only after the dress jobs,
-so PUAH cannot unload before the outfit is worn. Ordered Work does not duplicate
+so PUAH cannot unload before the outfit is worn. Abysmal Ordered Work does not duplicate
 the hauling.
 
-Without PUAH, one `OrderedWork_CleanInventory` job drops every targeted stack at
+Without PUAH, one `AbysmalOrderedWork_CleanInventory` job drops every targeted stack at
 the optional anchor station drop cell or the pawn's own cell:
 - `TryDrop(..., ThingPlaceMode.Near)` at `job.targetB` when a compatible
   selected/reachable anchor near the pawn/route/destination has a free cell by
@@ -256,7 +256,7 @@ Automated pure coverage now asserts the post-work rules:
   `VanillaWearTravelsToContainer`) for held items and vanilla Wear from a
   spawned container;
 - log category split/routing, SafeZone verbose gating and throttle
-  (`OrderedWorkLogRouting`, `OrderedWorkLogThrottle`).
+  (`AbysmalOrderedWorkLogRouting`, `AbysmalOrderedWorkLogThrottle`).
 
 Runtime/in-game validation remains pending for the job/hook scenarios:
 

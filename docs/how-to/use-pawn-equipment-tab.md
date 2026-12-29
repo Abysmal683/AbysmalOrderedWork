@@ -71,7 +71,7 @@ Quality is recognizable at a glance through opaque quality-tinted card backgroun
 - **Metadata Detail**: the quality value line uses the selected preview color and the Quality preview button is tinted with the matching quality color (no dot).
 - **Expected/Required plan cards** have no concrete Thing quality and stay on the default `UiColors.Card` background.
 
-Backgrounds blend the quality color into the card color without changing existing border/hover/selection/state colors or count/forced/icon/text layout; no dot or badge reserves remain. Colors come from `QualityColorRules` defaults plus optional `OrderedWorkSettings.qualityColors` overrides edited in Config Mod → Equipment → `Quality colors` (click a swatch with either mouse button for the shared color wheel, `Reset quality colors` clears all overrides; changes apply live, and extra stored slots appear below the enum qualities).
+Backgrounds blend the quality color into the card color without changing existing border/hover/selection/state colors or count/forced/icon/text layout; no dot or badge reserves remain. Colors come from `QualityColorRules` defaults plus optional `AbysmalOrderedWorkSettings.qualityColors` overrides edited in Config Mod → Equipment → `Quality colors` (click a swatch with either mouse button for the shared color wheel, `Reset quality colors` clears all overrides; changes apply live, and extra stored slots appear below the enum qualities).
 
 ## Selection and visual language
 
@@ -103,7 +103,7 @@ while the pawn is drafted.
 ## Forced and planned
 
 - A **worn** item can be locked through vanilla `OutfitForcedHandler`.
-- A **planned** item can be forced through Ordered Work overrides; it is not
+- A **planned** item can be forced through Abysmal Ordered Work overrides; it is not
   treated as worn.
 - `P` means planned only. `L` means forced/locked.
 - Removing a worn item queues a vanilla `RemoveApparel` job and only moves it to
@@ -118,7 +118,7 @@ already worn/equipped and does not cancel a pawn's current work.
 
 Emergency sets remain active while the pawn is drafted, and other mods can also
 activate them on an undrafted pawn through the public runtime/session-only
-`EquipmentEmergencyApi` in `OrderedWork.Services` (for example the Security
+`EquipmentEmergencyApi` in `AbysmalOrderedWork.Services` (for example the Security
 mod). Effective Emergency is vanilla draft OR external intent; automatic
 dressing uses the existing 180-tick autonomy pass and pre-work hook, and
 clearing intent returns to normal planning. There is no UI toggle and intent is
@@ -163,7 +163,7 @@ not saved; mods must reapply it after load. See
 
 - Required group cards and the Local group header name the group by its owner: the owning set name for a set/tag group, a localized `Custom group` label for pawn-owned groups, or the def label for phantom/equipped-primary entries. The first alternative name is no longer used as the group label. Long names are ellipsized and get a tooltip.
 - The Local group header prints one datum per line — origin (`set: X` / `pawn group` / `equipped primary`), `Expected: N`, `Actual: N`, plus `Hand group`, `disabled` or `extra` when they apply — so long names and counts stay readable. Each truncated line carries its own tooltip.
-- Drag destinations in Required cards and the pawn Local list use the shared destination preview. The `Show apparel drag slot body` mod setting (`OrderedWorkSettings.equipmentApparelDragGap`, default on) draws a phantom slot body and shifts the following rows to open a real gap; off draws only the insertion line. See `docs/explanation/equipment-drag-model.md`.
+- Drag destinations in Required cards and the pawn Local list use the shared destination preview. The `Show apparel drag slot body` mod setting (`AbysmalOrderedWorkSettings.equipmentApparelDragGap`, default on) draws a phantom slot body and shifts the following rows to open a real gap; off draws only the insertion line. See `docs/explanation/equipment-drag-model.md`.
 
 ## Round 15 adjustments (exact drag ghost, lifted source)
 

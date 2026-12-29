@@ -1,4 +1,4 @@
-# Ordered Work — agent entrypoint
+# Abysmal Ordered Work — agent entrypoint
 
 Before changing code, read:
 

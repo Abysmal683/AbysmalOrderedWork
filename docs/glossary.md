@@ -1,5 +1,5 @@
 ---
-title: Ordered Work — glossary
+title: Abysmal Ordered Work — glossary
 owner: TBD
 sources:
   - README.md
@@ -10,8 +10,8 @@ status: draft
 
 # Glossary
 
-- **WorkType**: vanilla concept; Ordered Work orders them.
-- **WorkGiver**: vanilla giver; may be split/merged in Ordered Work.
+- **WorkType**: vanilla concept; Abysmal Ordered Work orders them.
+- **WorkGiver**: vanilla giver; may be split/merged in Abysmal Ordered Work.
 - **Equipment set**: named apparel/weapon/inventory selection assigned to a WorkType or pawn.
 - **Pre-work**: dress-only pass before a work job.
 - **Post-work cleanup**: inventory cleanup after work (pending).

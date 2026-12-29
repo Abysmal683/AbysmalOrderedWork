@@ -38,16 +38,16 @@ way to fix the specialized stats.
   shared `UiScrollPane` scrolls the overflow. `WorkPanel.WorkTypes.cs` also caps
   the height to the available body height minus the module gap.
 - Module titles are bold (`WorkPanel.DrawBoldRowText`) with descriptive
-  tooltips (`WorkPanel.DrawModuleTitle`): `OrderedWork.Work.TypesTip`,
-  `OrderedWork.Work.GiversTitleTip`, `OrderedWork.Work.CannotTip`,
-  `OrderedWork.Skills.TitleTip`, `OrderedWork.Stats.BaseTip` and
-  `OrderedWork.Stats.SpecializedTip`. The removed top title key was
-  `OrderedWork.Work.Title`.
+  tooltips (`WorkPanel.DrawModuleTitle`): `AbysmalOrderedWork.Work.TypesTip`,
+  `AbysmalOrderedWork.Work.GiversTitleTip`, `AbysmalOrderedWork.Work.CannotTip`,
+  `AbysmalOrderedWork.Skills.TitleTip`, `AbysmalOrderedWork.Stats.BaseTip` and
+  `AbysmalOrderedWork.Stats.SpecializedTip`. The removed top title key was
+  `AbysmalOrderedWork.Work.Title`.
 - **Load / Save / Clipboard** live inside the Work types module
   (`WorkPanelMetrics.WorkTypesHeader(contentWidth)`): Load and Save (64 px
   each) sit on the title row right edge, and the second toolbar row holds
-  Recom. / Givers / Add / Clipboard. Tooltips are `OrderedWork.Work.LoadTip`
-  and `OrderedWork.Work.SaveTip`. The `Cannot` sub-list no longer paints its
+  Recom. / Givers / Add / Clipboard. Tooltips are `AbysmalOrderedWork.Work.LoadTip`
+  and `AbysmalOrderedWork.Work.SaveTip`. The `Cannot` sub-list no longer paints its
   own panel fill; it sits inside the Work types content.
 
 ## Work list
@@ -107,7 +107,7 @@ way to fix the specialized stats.
   (`WorkEditorState.ToggleGivers`): it expands/collapses the giver column to
   switch between the giver and Specialized stats views. Expanding loads the
   giver draft for the selected-or-hovered WorkType (`MetadataWorkType ??
-  SelectedWorkType`). Its tooltip key `OrderedWork.Work.GiversTip` reads `Show or
+  SelectedWorkType`). Its tooltip key `AbysmalOrderedWork.Work.GiversTip` reads `Show or
   hide the WorkGiver column for the selected or hovered WorkType.`
 - A single `Deselect` button sits beside the `Specialized stats` title, enabled
   only while a WorkType is selected; it clears the selection so the stats follow
@@ -134,11 +134,11 @@ way to fix the specialized stats.
   lives in `WorkPanel.WorkTypes.Layout.cs`) replaces the generic dropdown for this panel (and is
   also the Focus priority picker): a small popup with the shared panel background (`UiColors.PanelBody`
   over the standard window background, `doWindowBackground = true`, `drawShadow = true`) and a
-  title header (`OrderedWork.Work.AddType`; the Focus picker uses
-  `OrderedWork.ScheduleFocus.PickWorkType`).
-- A text search box (`UiSearchField`, tooltip `OrderedWork.WorkTypes.SearchTip`) filters the
+  title header (`AbysmalOrderedWork.Work.AddType`; the Focus picker uses
+  `AbysmalOrderedWork.ScheduleFocus.PickWorkType`).
+- A text search box (`UiSearchField`, tooltip `AbysmalOrderedWork.WorkTypes.SearchTip`) filters the
   list by label, short label, defName or the row label (which includes the skill). With no
-  matches it shows `OrderedWork.Common.NoMatches` (`No matches`) instead of the list.
+  matches it shows `AbysmalOrderedWork.Common.NoMatches` (`No matches`) instead of the list.
 - Round 24/25 proportions: the popup measures its real content row once in the small
   font (`ComputeInitialSize`): the widest label plus `UiSpacing.EllipsisSlack`/
   `EllipsisPadding`, the passion icon and their gap (`AddTypeRowLayout.ContentWidth`),
@@ -166,17 +166,17 @@ way to fix the specialized stats.
 
 ## Keys
 
-`OrderedWork.Stats.Deselect`, `OrderedWork.Stats.DeselectTip`; round 19
-restored `OrderedWork.Work.AddType` (the add-worktype popup title) in
-EN/ES/ES-LatAm. Round 20 updated `OrderedWork.Work.GiversTip` in EN/ES/ES-LatAm
+`AbysmalOrderedWork.Stats.Deselect`, `AbysmalOrderedWork.Stats.DeselectTip`; round 19
+restored `AbysmalOrderedWork.Work.AddType` (the add-worktype popup title) in
+EN/ES/ES-LatAm. Round 20 updated `AbysmalOrderedWork.Work.GiversTip` in EN/ES/ES-LatAm
 to name the selected or hovered WorkType. Round 21 added
-`OrderedWork.WorkTypes.SearchTip` in EN/ES/ES-LatAm. Round 23 added the module
+`AbysmalOrderedWork.WorkTypes.SearchTip` in EN/ES/ES-LatAm. Round 23 added the module
 and action tips `Work.TypesTip`, `Work.GiversTitleTip`, `Work.LoadTip`,
 `Work.SaveTip`, `Work.CannotTip`, `Skills.TitleTip`, `Stats.BaseTip` and
-`Stats.SpecializedTip`, and removed `OrderedWork.Work.Title`.
+`Stats.SpecializedTip`, and removed `AbysmalOrderedWork.Work.Title`.
 
-Removed in round 18: `OrderedWork.Stats.Pin`, `OrderedWork.Stats.Unpin`,
-`OrderedWork.Stats.PinTip`, `OrderedWork.Stats.UnpinTip`.
+Removed in round 18: `AbysmalOrderedWork.Stats.Pin`, `AbysmalOrderedWork.Stats.Unpin`,
+`AbysmalOrderedWork.Stats.PinTip`, `AbysmalOrderedWork.Stats.UnpinTip`.
 
 Round 21 added the search box (`WorkTypes.SearchTip`), round 22 added
 `TestAddTypeWindowWidth` (suite 189), round 23 added

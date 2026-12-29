@@ -34,16 +34,16 @@ Do not mark a check as passed without observing the result and the relevant log 
 2. Create or load a disposable colony with at least two colonists.
 3. Give the colony one worktable and some apparel/equipment stock.
 4. Open `Player.log` and keep it available.
-5. Enable `Ordered Work > Diagnostics > Equipment` if the setting exists.
+5. Enable `Abysmal Ordered Work > Diagnostics > Equipment` if the setting exists.
 
 Expected log prefixes:
 
 ```text
-[Ordered Work] Equip now
-[Ordered Work] Pre-work dressing
-[Ordered Work] Dress process cancelled
-[Ordered Work] Equipment badge plan failed
-[Ordered Work] Pre-work dressing failed
+[Abysmal Ordered Work] Equip now
+[Abysmal Ordered Work] Pre-work dressing
+[Abysmal Ordered Work] Dress process cancelled
+[Abysmal Ordered Work] Equipment badge plan failed
+[Abysmal Ordered Work] Pre-work dressing failed
 ```
 
 ## A. Equipment tab workspace and overrides

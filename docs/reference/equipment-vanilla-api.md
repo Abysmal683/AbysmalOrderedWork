@@ -36,7 +36,7 @@ the equipment tracker is clear.
 - The apparel catalog must include worn and forced defs even when the current
   apparel policy filter would exclude them.
 
-Ordered Work's own forced cells live in `PawnWorkOrder.equipmentOverrides`.
+Abysmal Ordered Work's own forced cells live in `PawnWorkOrder.equipmentOverrides`.
 A UI lock must synchronize both stores; it must not treat the planned set as a
 worn item.
 
@@ -130,7 +130,7 @@ The UI must keep these states separate:
 
 - **Worn**: `pawn.apparel.WornApparel` (actual).
 - **Vanilla forced**: `forcedHandler.ForcedApparel`.
-- **Ordered Work forced**: `equipmentOverrides`.
+- **Abysmal Ordered Work forced**: `equipmentOverrides`.
 - **Planned**: the resolved plan's selected def.
 
 Only actual worn/forced equipment can be locked as a worn object. A planned-only
