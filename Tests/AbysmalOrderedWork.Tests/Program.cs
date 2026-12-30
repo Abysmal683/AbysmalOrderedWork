@@ -548,6 +548,8 @@ namespace AbysmalOrderedWork.Tests
                 TestWorkTypeTabClothingRowIntegration);
             Run("WorkType clothing section draws the shared include toggle before actions and keeps the row gate",
                 TestWorkTypeClothingIncludeToggleAndPerRowGateGuard);
+            Run("WorkType clothing tag visibility follows the auto-import mode and include rules",
+                TestWorkTypeClothingVisibilityRules);
             Run("WorkType tab cache fingerprint and key invalidate on every input source",
                 TestWorkTypeTabCacheKeyRules);
             Run("WorkType clothing clear-all rules track assignments, arming and timeout",
@@ -806,6 +808,33 @@ namespace AbysmalOrderedWork.Tests
                 new[] { "Alpha", "Beta" }, " Beta ", false));
             AssertSequence(new[] { "Alpha" }, AutoImportRules.ToggleSelectedName(
                 new[] { "Alpha" }, "   ", true));
+        }
+
+        private static void TestWorkTypeClothingVisibilityRules()
+        {
+            Assert(!AutoImportRules.ShowWorkTypeTagButtons(AutoImportMode.None, false),
+                "None with include off hides WorkType tag buttons");
+            Assert(!AutoImportRules.ShowWorkTypeTagButtons(AutoImportMode.None, true),
+                "None with include on hides WorkType tag buttons");
+            Assert(!AutoImportRules.ShowWorkTypeTagButtons(AutoImportMode.List, false),
+                "List with include off hides WorkType tag buttons");
+            Assert(AutoImportRules.ShowWorkTypeTagButtons(AutoImportMode.List, true),
+                "List with include on shows WorkType tag buttons");
+            Assert(AutoImportRules.ShowWorkTypeTagButtons(AutoImportMode.All, false),
+                "All with include off shows WorkType tag buttons");
+            Assert(AutoImportRules.ShowWorkTypeTagButtons(AutoImportMode.All, true),
+                "All with include on shows WorkType tag buttons");
+            Assert(!AutoImportRules.ShowWorkTypeTagButtons((AutoImportMode)99, true),
+                "unknown mode normalizes to None and hides WorkType tag buttons");
+
+            Assert(!AutoImportRules.ShowIncludeWorkTypesOption(AutoImportMode.None),
+                "include option is hidden under None");
+            Assert(AutoImportRules.ShowIncludeWorkTypesOption(AutoImportMode.List),
+                "include option is visible under List");
+            Assert(!AutoImportRules.ShowIncludeWorkTypesOption(AutoImportMode.All),
+                "include option is hidden under All");
+            Assert(!AutoImportRules.ShowIncludeWorkTypesOption((AutoImportMode)99),
+                "include option is hidden for unknown modes");
         }
 
         private static void TestSaveNameRules()
@@ -2176,6 +2205,8 @@ namespace AbysmalOrderedWork.Tests
                 "AbysmalOrderedWorkMod.WorkTypeClothing.cs"));
             string panel = File.ReadAllText(Path.Combine(root, "Source", "Mod", "Panels",
                 "WorkOrderRulesPanel.cs"));
+            string cache = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "AbysmalOrderedWorkMod.WorkTypeCache.cs"));
 
             int drawStart = clothing.IndexOf(
                 "internal void DrawWorkTypeClothingCompatibility", StringComparison.Ordinal);
@@ -2195,18 +2226,32 @@ namespace AbysmalOrderedWork.Tests
                 Assert(beforeAction.IndexOf(marker, StringComparison.Ordinal) >= 0,
                     "WorkType clothing section draws the shared include checkbox before the action row: " + marker);
             }
-            Assert(beforeAction.IndexOf("autoImportTagsMode", StringComparison.Ordinal) < 0,
-                "WorkType clothing include checkbox stays visible independent of the auto-import mode");
+            int optionGate = beforeAction.IndexOf(
+                "if (AutoImportRules.ShowIncludeWorkTypesOption(Settings.autoImportTagsMode))",
+                StringComparison.Ordinal);
+            int checkboxDraw = beforeAction.IndexOf("UiCheckboxRow.Draw", StringComparison.Ordinal);
+            Assert(optionGate >= 0 && checkboxDraw > optionGate,
+                "WorkType clothing include checkbox is drawn only under the List-mode visibility rule");
             Assert(clothing.IndexOf("AbysmalOrderedWork.Config.AutoImport.IncludeWorkTypeTags",
                         StringComparison.Ordinal) >= 0
                     && clothing.IndexOf("AbysmalOrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip",
                         StringComparison.Ordinal) >= 0,
                 "WorkType clothing checkbox reuses the existing include label and tip keys");
 
-            Assert(panel.IndexOf("Settings.autoImportTagsIncludeWorkTypes", StringComparison.Ordinal) >= 0,
-                "WorkType row tag buttons still read the shared include setting");
+            Assert(panel.IndexOf(
+                        "bool showClothingTags = AutoImportRules.ShowWorkTypeTagButtons(" +
+                        "AbysmalOrderedWorkMod.Settings.autoImportTagsMode, " +
+                        "AbysmalOrderedWorkMod.Settings.autoImportTagsIncludeWorkTypes);",
+                        StringComparison.Ordinal) >= 0,
+                "WorkType row tag buttons use the combined All-or-List-include rule");
+            Assert(panel.IndexOf(
+                        "bool showClothingTags = AbysmalOrderedWorkMod.Settings.autoImportTagsIncludeWorkTypes;",
+                        StringComparison.Ordinal) < 0,
+                "WorkType row tag buttons no longer use the inline include-only gate");
             Assert(panel.IndexOf("if (showClothingTags)", StringComparison.Ordinal) >= 0,
                 "showClothingTags still gates the per-row clothing tag button");
+            Assert(cache.IndexOf("AutoImportRules.ShowWorkTypeTagButtons", StringComparison.Ordinal) >= 0,
+                "WorkType tab cache fingerprint includes the combined tag-button visibility rule");
         }
 
         private static void TestWorkTypeClothingClearAllRules()
@@ -2332,7 +2377,7 @@ namespace AbysmalOrderedWork.Tests
             foreach (string marker in new[]
             {
                 "RowLabelReserve = RowHandleReserve + ColorSwatchSize + RowActionGap + UiSpacing.Pad",
-                "bool showClothingTags = AbysmalOrderedWorkMod.Settings.autoImportTagsIncludeWorkTypes;",
+                "bool showClothingTags = AutoImportRules.ShowWorkTypeTagButtons(",
                 "(showClothingTags ? tagWidth + RowActionGap : 0f)",
                 "swatch.x - RowActionGap - tagWidth",
                 "if (showClothingTags)",

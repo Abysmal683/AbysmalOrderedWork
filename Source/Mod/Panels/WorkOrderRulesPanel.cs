@@ -90,7 +90,7 @@ namespace AbysmalOrderedWork
                 cachedProfile = activeProfile;
                 initialized = false;
             }
-            bool showClothingTags = AbysmalOrderedWorkMod.Settings.autoImportTagsIncludeWorkTypes;
+            bool showClothingTags = AutoImportRules.ShowWorkTypeTagButtons(AbysmalOrderedWorkMod.Settings.autoImportTagsMode, AbysmalOrderedWorkMod.Settings.autoImportTagsIncludeWorkTypes);
             float rowWidth = list.ColumnWidth;
             int rowWidthBits = BitConverter.SingleToInt32Bits(rowWidth);
             if (cacheKey == null || !cacheKey.Equals(key) || cachedRowWidthBits != rowWidthBits)

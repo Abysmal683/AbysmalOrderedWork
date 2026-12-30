@@ -70,7 +70,8 @@ namespace AbysmalOrderedWork
             }
             list.Gap(UiSpacing.RowPadding);
 
-            if (Settings.autoImportTagsIncludeWorkTypes)
+            if (AutoImportRules.ShowWorkTypeTagButtons(Settings.autoImportTagsMode,
+                Settings.autoImportTagsIncludeWorkTypes))
             {
                 EnsureGlobalTagNamesLoaded();
             }

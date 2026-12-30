@@ -48,7 +48,7 @@ namespace AbysmalOrderedWork
             ClothingSectionCache next = new ClothingSectionCache
             {
                 Info = ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Info",
-                    "Global template: assigns at most one clothing tag per WorkType. Enable Include tags assigned to WorkTypes below to show each WorkType row's tag button beside the color swatch. New saves use Tags auto-import Lista (with the include option) or Todo; use Apply to current save to write the template to an open save."),
+                    "Global template: assigns at most one clothing tag per WorkType. WorkType row tag buttons show with Tags auto-import on Todo, or on Lista with Include tags assigned to WorkTypes on. New saves use Tags auto-import Lista (with the include option) or Todo; use Apply to current save to write the template to an open save."),
                 IncludeLabel = ConfigText("AbysmalOrderedWork.Config.AutoImport.IncludeWorkTypeTags",
                     "Include tags assigned to WorkTypes"),
                 IncludeTip = ConfigText("AbysmalOrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip",
@@ -82,12 +82,15 @@ namespace AbysmalOrderedWork
         {
             EnsureClothingCache(BuildWorkTypeTabCacheKey(activeProfileName));
             list.Label(clothingCache.Info);
-            bool includeWorkTypeTags = Settings.autoImportTagsIncludeWorkTypes;
-            UiCheckboxRow.Draw(list,
-                clothingCache.IncludeLabel,
-                ref includeWorkTypeTags, false,
-                clothingCache.IncludeTip);
-            Settings.autoImportTagsIncludeWorkTypes = includeWorkTypeTags;
+            if (AutoImportRules.ShowIncludeWorkTypesOption(Settings.autoImportTagsMode))
+            {
+                bool includeWorkTypeTags = Settings.autoImportTagsIncludeWorkTypes;
+                UiCheckboxRow.Draw(list,
+                    clothingCache.IncludeLabel,
+                    ref includeWorkTypeTags, false,
+                    clothingCache.IncludeTip);
+                Settings.autoImportTagsIncludeWorkTypes = includeWorkTypeTags;
+            }
             bool canApply = Current.Game != null
                 && EquipmentSetStore.UsingLocalEquipmentConfig;
             string applyTip = canApply

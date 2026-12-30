@@ -13,7 +13,9 @@ namespace AbysmalOrderedWork
             WorkTypeTabFingerprintBuilder builder = default;
             builder.Reset();
             AbysmalOrderedWorkSettings? settings = Settings;
-            builder.Add(settings != null && settings.autoImportTagsIncludeWorkTypes);
+            builder.Add(AutoImportRules.ShowWorkTypeTagButtons(
+                settings != null ? settings.autoImportTagsMode : AutoImportRules.DefaultMode,
+                settings != null && settings.autoImportTagsIncludeWorkTypes));
             builder.AddStrings(settings?.recommendationPins);
 
             List<WorkTypeClothingTagEntry>? tags = settings?.workTypeClothingTags;

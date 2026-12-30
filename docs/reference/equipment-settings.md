@@ -720,10 +720,12 @@ and only the explicit T6/T7 export/import dialogs read/update the fixed global
 
 WorkType clothing template UI (Batch 3a + config UI refinement R1/R7.2): Config Mod → WorkType
 includes the `WorkTypes and clothing` section and the one-tag-per-WorkType global template with a
-compact measured picker button between the color swatch and WorkType name only while the include
-checkbox is on (dynamic tag text width clamped to a readable min/max, ellipsis plus full-name
-tooltip, missing-name warning tint kept; off hides buttons completely with no empty column and the
-row reserve keeps clean gaps between name, button and swatch) opening the shared zebra single-select
+compact measured picker button between the color swatch and WorkType name following the Tags
+auto-import gate (`Todo`/`All`, or `Lista`/`List` with the include checkbox on; hidden under
+`Ninguno`/`None` and `Lista` with include off, with no empty column; dynamic tag text width clamped
+to a readable min/max, ellipsis plus full-name tooltip, missing-name warning tint kept; the
+`Include tags assigned to WorkTypes` checkbox itself is shown only under `Lista` and the row reserve
+keeps clean gaps between name, button and swatch) opening the shared zebra single-select
 picker: `None` is the first selectable row and clears the tag, followed by existing exact global
 library names and a warning row for a stored missing name shown with the exact tooltip `no se
 encontró archivo con dicho nombre`; there are no footer buttons and no free-typed names, clicking a

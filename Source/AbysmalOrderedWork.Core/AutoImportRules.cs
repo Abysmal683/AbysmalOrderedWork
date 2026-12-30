@@ -47,6 +47,26 @@ namespace AbysmalOrderedWork.Core
         }
 
         /// <summary>
+        /// Config Mod shows the WorkType clothing include checkbox only while
+        /// the Tags system is in <see cref="AutoImportMode.List"/> mode.
+        /// </summary>
+        public static bool ShowIncludeWorkTypesOption(AutoImportMode mode)
+        {
+            return NormalizeMode(mode) == AutoImportMode.List;
+        }
+
+        /// <summary>
+        /// Per-WorkType clothing tag buttons show when Tags auto-import is All,
+        /// or when it is List with the include WorkType tags option on.
+        /// </summary>
+        public static bool ShowWorkTypeTagButtons(AutoImportMode mode, bool includeWorkTypes)
+        {
+            AutoImportMode normalized = NormalizeMode(mode);
+            return normalized == AutoImportMode.All
+                || (normalized == AutoImportMode.List && includeWorkTypes);
+        }
+
+        /// <summary>
         /// Trims outer whitespace, drops null/empty names and removes exact
         /// duplicates while preserving first-seen order and case variants.
         /// </summary>
