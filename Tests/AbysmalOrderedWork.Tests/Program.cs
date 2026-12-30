@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Abysmal.Framework.Core;
 using Abysmal.Framework.UI.Layout;
 using AbysmalOrderedWork.Core;
@@ -683,6 +685,8 @@ namespace AbysmalOrderedWork.Tests
                 TestCleanupNameRules);
             Run("WorkType label language rules keep live vanilla text and custom split labels",
                 TestWorkTypeLanguageRulesAndSourceGuards);
+            Run("Defs technical rename guard checks prefixed identifiers and source types",
+                TestDefsTechnicalRenameGuard);
             Run("Abysmal Framework slice 1 migration contract is pinned",
                 TestAbysmalFrameworkMigrationContract);
             Run("Abysmal Framework slice 2 migration contract is pinned",
@@ -27116,6 +27120,124 @@ namespace AbysmalOrderedWork.Tests
                 Assert(tests.IndexOf(pattern, StringComparison.Ordinal) < 0,
                     "tests have no old local moved-file read: " + pattern);
             }
+        }
+
+        private static void TestDefsTechnicalRenameGuard()
+        {
+            string root = FindRepoRoot();
+            string defsPath = Path.Combine(root, "Defs");
+            Assert(Directory.Exists(defsPath), "Defs directory exists");
+            string[] defFiles = Directory.GetFiles(defsPath, "*.xml",
+                SearchOption.AllDirectories);
+            Assert(defFiles.Length > 0, "Defs contains XML files");
+            Regex preRename = new Regex(@"(?<!Abysmal)OrderedWork",
+                RegexOptions.CultureInvariant);
+            foreach (string file in defFiles)
+            {
+                string text = File.ReadAllText(file);
+                MatchCollection matches = preRename.Matches(text);
+                Assert(matches.Count == 0,
+                    "Defs XML has pre-rename OrderedWork token: "
+                        + Path.GetRelativePath(root, file) + " (" + matches.Count + ")");
+                XDocument.Parse(text);
+            }
+
+            string jobsPath = Path.Combine(defsPath, "JobDefs", "EquipmentJobs.xml");
+            Assert(File.Exists(jobsPath), "Defs/JobDefs/EquipmentJobs.xml exists");
+            XDocument jobsDoc = XDocument.Parse(File.ReadAllText(jobsPath));
+            Dictionary<string, string> actualJobs = new Dictionary<string, string>(
+                StringComparer.Ordinal);
+            foreach (XElement jobDef in jobsDoc.Root.Elements("JobDef"))
+            {
+                string defName = (string)jobDef.Element("defName");
+                string driverClass = (string)jobDef.Element("driverClass");
+                Assert(!string.IsNullOrWhiteSpace(defName), "JobDef has defName");
+                Assert(!string.IsNullOrWhiteSpace(driverClass),
+                    "JobDef has driverClass: " + defName);
+                Assert(!actualJobs.ContainsKey(defName),
+                    "JobDef defName is unique: " + defName);
+                actualJobs.Add(defName, driverClass);
+            }
+
+            string wearDriver = "AbysmalOrderedWork.Jobs.JobDriver_WearFromInventory";
+            Dictionary<string, string> expectedJobs = new Dictionary<string, string>(
+                StringComparer.Ordinal)
+            {
+                { EquipmentJobDefs.WearFromInventoryDrop, wearDriver },
+                { EquipmentJobDefs.WearFromInventoryStore, wearDriver },
+                { EquipmentJobDefs.WearFromGroundDrop, wearDriver },
+                { EquipmentJobDefs.WearFromGroundStore, wearDriver },
+                { EquipmentJobDefs.WearFromOutfitStandDrop, wearDriver },
+                { EquipmentJobDefs.WearFromOutfitStandStore, wearDriver },
+                { EquipmentJobDefs.EquipmentIntent,
+                    "AbysmalOrderedWork.Jobs.JobDriver_EquipmentIntent" },
+                { EquipmentJobDefs.EquipFromInventoryDef,
+                    "AbysmalOrderedWork.Jobs.JobDriver_EquipFromInventory" },
+                { EquipmentJobDefs.RemoveAllWornDropDef,
+                    "AbysmalOrderedWork.Jobs.JobDriver_RemoveAllWornIntent" },
+                { EquipmentJobDefs.RemoveAllWornStoreDef,
+                    "AbysmalOrderedWork.Jobs.JobDriver_RemoveAllWornIntent" },
+                { EquipmentJobDefs.TakeFromContainerDef,
+                    "AbysmalOrderedWork.Jobs.JobDriver_TakeFromContainer" },
+                { EquipmentJobDefs.CleanInventoryDef,
+                    "AbysmalOrderedWork.Jobs.JobDriver_CleanInventory" }
+            };
+            AssertEqual(expectedJobs.Count, actualJobs.Count);
+            foreach (KeyValuePair<string, string> expected in expectedJobs)
+            {
+                string actualDriver;
+                Assert(actualJobs.TryGetValue(expected.Key, out actualDriver),
+                    "Defs declares JobDef " + expected.Key);
+                AssertEqual(expected.Value, actualDriver);
+                Assert(EquipmentPlanJobRules.IsPlanJobDefName(expected.Key),
+                    "Core plan job rules recognize " + expected.Key);
+                Assert(SourceDeclaresType(root, actualDriver),
+                    "driverClass resolves to a declared Source type: " + actualDriver);
+            }
+
+            string workControlPath = Path.Combine(defsPath, "MainButtonDefs",
+                "WorkControl.xml");
+            Assert(File.Exists(workControlPath),
+                "Defs/MainButtonDefs/WorkControl.xml exists");
+            XDocument buttonDoc = XDocument.Parse(File.ReadAllText(workControlPath));
+            XElement mainButton = buttonDoc.Root.Element("MainButtonDef");
+            Assert(mainButton != null, "WorkControl Defs has MainButtonDef");
+            AssertEqual("WorkControl", (string)mainButton.Element("defName"));
+            string tabWindowClass = (string)mainButton.Element("tabWindowClass");
+            AssertEqual("AbysmalOrderedWork.UI.MainTabWindow_WorkControl", tabWindowClass);
+            Assert(SourceDeclaresType(root, tabWindowClass),
+                "tabWindowClass resolves to a declared Source type: " + tabWindowClass);
+        }
+
+        private static bool SourceDeclaresType(string root, string fullName)
+        {
+            int dot = fullName.LastIndexOf('.');
+            if (dot <= 0 || dot >= fullName.Length - 1)
+            {
+                return false;
+            }
+            string ns = fullName.Substring(0, dot);
+            string typeName = fullName.Substring(dot + 1);
+            Regex namespacePattern = new Regex(@"\bnamespace\s+"
+                + Regex.Escape(ns) + @"(?:\s|\{|$)", RegexOptions.CultureInvariant);
+            Regex classPattern = new Regex(@"\bclass\s+" + Regex.Escape(typeName)
+                + @"\b", RegexOptions.CultureInvariant);
+            foreach (string file in Directory.GetFiles(Path.Combine(root, "Source"),
+                "*.cs", SearchOption.AllDirectories))
+            {
+                string normalized = file.Replace('\\', '/');
+                if (normalized.IndexOf("/obj/", StringComparison.Ordinal) >= 0
+                    || normalized.IndexOf("/bin/", StringComparison.Ordinal) >= 0)
+                {
+                    continue;
+                }
+                string text = File.ReadAllText(file);
+                if (namespacePattern.IsMatch(text) && classPattern.IsMatch(text))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static void AssertFrameworkReference(string projectPath, string hintPath,

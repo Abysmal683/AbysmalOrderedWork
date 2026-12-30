@@ -24,7 +24,7 @@ algo que se me olvido pedirte, es meter 1 task mas, que es la opcion de ocultar 
 
 ## Current relevant facts
 
-- `Defs/MainButtonDefs/WorkControl.xml` defines our `MainButtonDef` `WorkControl` with `tabWindowClass` `OrderedWork.UI.MainTabWindow_WorkControl`, order 15.
+- `Defs/MainButtonDefs/WorkControl.xml` defines our `MainButtonDef` `WorkControl` with `tabWindowClass` `AbysmalOrderedWork.UI.MainTabWindow_WorkControl`, order 15.
 - Vanilla main-tab `defName`s verified in RimWorld Core `MainButtons.xml`: `Work` and `Schedule`.
 - `Source/Harmony/WorkTabViewPatch.cs` currently only postfixes `MainTabWindow_Work.DoWindowContents` to add the "View: Draw" button that opens `WorkControl`; it does not hide or replace tabs.
 - Existing persisted settings live in `Source/Config/AbysmalOrderedWorkSettings.cs`; Config Mod tabs/settings live under `Source/Mod/AbysmalOrderedWorkMod.SettingsTabs.cs` / related tab partials (`Source/Mod/AbysmalOrderedWorkMod.RulesTab.cs`, `Source/Mod/AbysmalOrderedWorkMod.GeneralTab.cs`).

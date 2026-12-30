@@ -4,7 +4,7 @@
     <defName>WorkControl</defName>
     <label>work control</label>
     <description>Order each colonist's work with a horizontal lane.</description>
-    <tabWindowClass>OrderedWork.UI.MainTabWindow_WorkControl</tabWindowClass>
+    <tabWindowClass>AbysmalOrderedWork.UI.MainTabWindow_WorkControl</tabWindowClass>
     <order>15</order>
     <closesWorldView>true</closesWorldView>
   </MainButtonDef>
