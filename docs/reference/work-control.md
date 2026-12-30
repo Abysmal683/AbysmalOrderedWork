@@ -20,7 +20,7 @@ Last reviewed: **2026-12-23** (scroll unification T2/T3 part B + measures-aesthe
 | `WorkControlRows` | pawn column, lane cards, optional quick zone column and tooltips |
 | `WorkControlInteraction` | palette/card drag, drop, add menu, zone column paint drag and per-pawn/header zone picker |
 | `WorkControlMetrics` | row/card constants and slot math |
-| `WorkControlTop` | top-bar buttons (Equipment, direct Zones, Zone column toggle, Recommend, Details, View) |
+| `WorkControlTop` | top-bar buttons (Equipment, direct Zones, Zone column toggle, Recommend, Details, View; `View: Numeric` is hidden while Mod Settings → WorkType `Hide Work main tab`/`hideWorkTab` is ON) |
 | `WorkControlZoneColumnMetrics` | pure layout/paint metrics for the default-on quick zone column |
 | `Dialog_ZonePicker` | scrollable searchable zone picker used by the zone column cells and its `Apply to all` header |
 | `Dialog_ZoneManager` | global Zone Manager window (linked-maps safe zones and live map-area zone management) |

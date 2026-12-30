@@ -42,6 +42,8 @@
   <AbysmalOrderedWork.Config.Rules.AllowEmpty>Permitir origen vacío (todas las reglas)</AbysmalOrderedWork.Config.Rules.AllowEmpty>
   <AbysmalOrderedWork.Config.Rules.AllowEmptyTip>Se aplica a Dividir y Fusionar. Los orígenes vanilla se ocultan; las divisiones se eliminan. Desactívalo para exigir al menos un WorkGiver en el origen.</AbysmalOrderedWork.Config.Rules.AllowEmptyTip>
   <AbysmalOrderedWork.Config.Rules.NoDelete>Nunca se elimina un tipo de trabajo ni un WorkGiver. Haz una copia de seguridad antes de aplicar.</AbysmalOrderedWork.Config.Rules.NoDelete>
+  <AbysmalOrderedWork.Config.Rules.HideWorkTab>Ocultar pestaña principal Work</AbysmalOrderedWork.Config.Rules.HideWorkTab>
+  <AbysmalOrderedWork.Config.Rules.HideWorkTabTip>Desactivado (predeterminado): la pestaña principal vanilla Work sigue visible. Activado: oculta solo el botón de la pestaña principal vanilla Work y su atajo de pestaña principal; la pestaña, su ventana y los parches de otros mods siguen intactos, y al desactivarlo se restaura de inmediato.</AbysmalOrderedWork.Config.Rules.HideWorkTabTip>
   <AbysmalOrderedWork.Config.Rules.WorkTypeColorSwatchTip>Haz clic en la muestra (izquierdo o derecho) para elegir el color de este tipo de trabajo. Usa Restablecer colores de tipos de trabajo para restaurar los colores predeterminados.</AbysmalOrderedWork.Config.Rules.WorkTypeColorSwatchTip>
   <AbysmalOrderedWork.Config.Rules.ResetWorkTypeColors>Restablecer colores de tipos de trabajo</AbysmalOrderedWork.Config.Rules.ResetWorkTypeColors>
   <AbysmalOrderedWork.Config.Rules.ResetWorkTypeColorsTip>Restaura todos los colores de tipos de trabajo a su color predeterminado.</AbysmalOrderedWork.Config.Rules.ResetWorkTypeColorsTip>
@@ -137,6 +139,8 @@
   <AbysmalOrderedWork.Config.SchedulerFocus.Section>Planificador / Foco</AbysmalOrderedWork.Config.SchedulerFocus.Section>
   <AbysmalOrderedWork.Config.SchedulerFocus.Note>Los preajustes de horario y los editores de foco por hora siguen en la pestaña Horario de los detalles del peón y en sus propios paneles.</AbysmalOrderedWork.Config.SchedulerFocus.Note>
   <AbysmalOrderedWork.Config.SchedulerFocus.Inactive>La planificación de foco está desactivada. Los planes de foco y preajustes guardados se conservan, pero el foco por hora no se aplica y los módulos de Foco de Horario se ocultan.</AbysmalOrderedWork.Config.SchedulerFocus.Inactive>
+  <AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTab>Ocultar pestaña principal Schedule</AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTab>
+  <AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTabTip>Desactivado (predeterminado): la pestaña principal vanilla Schedule sigue visible. Activado: oculta solo el botón de la pestaña principal vanilla Schedule y su atajo de pestaña principal; la pestaña, su ventana y los parches de otros mods siguen intactos, y al desactivarlo se restaura de inmediato.</AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTabTip>
   <AbysmalOrderedWork.Config.Diagnostics.VerboseHint>El diagnóstico detallado añade salida detallada de equipo y de zonas seguras por peón a Player.log; actívalo solo al diagnosticar.</AbysmalOrderedWork.Config.Diagnostics.VerboseHint>
   <AbysmalOrderedWork.Config.WorkTab.ViewDraw>Vista: Dibujo</AbysmalOrderedWork.Config.WorkTab.ViewDraw>
   <AbysmalOrderedWork.Config.WorkTab.OpenTip>Abrir Work Control (vista Dibujo)</AbysmalOrderedWork.Config.WorkTab.OpenTip>

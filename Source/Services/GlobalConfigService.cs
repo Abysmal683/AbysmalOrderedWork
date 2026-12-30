@@ -295,6 +295,8 @@ namespace AbysmalOrderedWork.Services
                 UiRefreshIntervalTicks = settings.uiRefreshIntervalTicks,
                 FocusPlanningEnabled = settings.focusPlanningEnabled,
                 FocusPriorityColumns = settings.focusPriorityColumns,
+                HideWorkTab = settings.hideWorkTab,
+                HideScheduleTab = settings.hideScheduleTab,
                 PrioritizeLowSkillPassion = settings.prioritizeLowSkillPassion,
                 EquipmentEnabled = settings.equipmentEnabled,
                 EquipmentIdleWholeMap = settings.equipmentIdleWholeMap,
@@ -430,6 +432,8 @@ namespace AbysmalOrderedWork.Services
             }
             data.Normalize();
             bool previousFocus = settings.focusPlanningEnabled;
+            bool previousHideWorkTab = settings.hideWorkTab;
+            bool previousHideScheduleTab = settings.hideScheduleTab;
             bool previousZone = settings.zoneSystemEnabled;
             bool previousSafeZone = settings.safeZoneModuleEnabled;
 
@@ -443,6 +447,8 @@ namespace AbysmalOrderedWork.Services
             settings.uiRefreshIntervalTicks = data.UiRefreshIntervalTicks;
             settings.focusPlanningEnabled = data.FocusPlanningEnabled;
             settings.focusPriorityColumns = data.FocusPriorityColumns;
+            settings.hideWorkTab = data.HideWorkTab;
+            settings.hideScheduleTab = data.HideScheduleTab;
             settings.prioritizeLowSkillPassion = data.PrioritizeLowSkillPassion;
             settings.equipmentEnabled = data.EquipmentEnabled;
             settings.equipmentIdleWholeMap = data.EquipmentIdleWholeMap;
@@ -576,6 +582,8 @@ namespace AbysmalOrderedWork.Services
             {
                 HourFocusService.OnFocusPlanningDisabled();
             }
+            MainTabVisibilityService.OnHideWorkTabChanged(previousHideWorkTab);
+            MainTabVisibilityService.OnHideScheduleTabChanged(previousHideScheduleTab);
             ScheduleTabMetrics.SetZoneSystemVisible(
                 AbysmalOrderedWorkSettings.ZoneSystemEnabled);
             if (previousZone != settings.zoneSystemEnabled

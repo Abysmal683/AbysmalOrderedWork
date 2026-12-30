@@ -418,6 +418,18 @@ namespace AbysmalOrderedWork
             }
             list.Gap(UiSpacing.RowPadding);
 
+            bool previousHideScheduleTab = Settings.hideScheduleTab;
+            UiCheckboxRow.Draw(list,
+                ConfigText("AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTab", "Hide Schedule main tab"),
+                ref Settings.hideScheduleTab, false,
+                ConfigText("AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTabTip",
+                    "Off (default): the vanilla Schedule main tab stays visible. On: hides only the vanilla Schedule main tab button and its main-tab hotkey; the tab, its window and other mods' patches stay intact, and turning this off restores it immediately."));
+            if (Settings.hideScheduleTab != previousHideScheduleTab)
+            {
+                MainTabVisibilityService.OnHideScheduleTabChanged(previousHideScheduleTab);
+            }
+            list.Gap(UiSpacing.RowPadding);
+
             if (DrawSettingsSection(list, SettingsTabs.SchedulerFocusSection,
                 ConfigText("AbysmalOrderedWork.Config.SchedulerFocus.Section", "Scheduler / Focus")))
             {

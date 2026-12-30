@@ -180,6 +180,8 @@ namespace AbysmalOrderedWork
                 Settings.keepDestroyedPawnOrders = false;
                 Settings.allowEmptyOrigin = false;
                 Settings.workControlHeight = 0f;
+                Settings.hideWorkTab = AbysmalOrderedWorkSettings.DefaultHideWorkTab;
+                Settings.hideScheduleTab = AbysmalOrderedWorkSettings.DefaultHideScheduleTab;
                 Settings.prioritizeLowSkillPassion = true;
                 Settings.logCategories = 0;
                 Settings.skillFilterLevel = true;

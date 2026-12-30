@@ -47,6 +47,18 @@ namespace AbysmalOrderedWork
 
         private void DrawWorkTypeTab(Listing_Standard list)
         {
+            bool previousHideWorkTab = Settings.hideWorkTab;
+            UiCheckboxRow.Draw(list,
+                ConfigText("AbysmalOrderedWork.Config.Rules.HideWorkTab", "Hide Work main tab"),
+                ref Settings.hideWorkTab, false,
+                ConfigText("AbysmalOrderedWork.Config.Rules.HideWorkTabTip",
+                    "Off (default): the vanilla Work main tab stays visible. On: hides only the vanilla Work main tab button and its main-tab hotkey; the tab, its window and other mods' patches stay intact, and turning this off restores it immediately."));
+            if (Settings.hideWorkTab != previousHideWorkTab)
+            {
+                MainTabVisibilityService.OnHideWorkTabChanged(previousHideWorkTab);
+            }
+            list.Gap(UiSpacing.RowPadding);
+
             splitMerge.EnsureSplitMergeDefaults(activeProfileName);
 
             if (DrawSettingsSection(list, SettingsTabs.WorkOrderSection,

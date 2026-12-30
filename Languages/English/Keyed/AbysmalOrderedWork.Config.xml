@@ -42,6 +42,8 @@
   <AbysmalOrderedWork.Config.Rules.AllowEmpty>Allow empty origin (Rules-wide)</AbysmalOrderedWork.Config.Rules.AllowEmpty>
   <AbysmalOrderedWork.Config.Rules.AllowEmptyTip>Applies to both Split and Merge. Vanilla origins hide; splits delete. Disable to require at least one giver left in the origin.</AbysmalOrderedWork.Config.Rules.AllowEmptyTip>
   <AbysmalOrderedWork.Config.Rules.NoDelete>No work type or giver is ever deleted. Back up your save before applying.</AbysmalOrderedWork.Config.Rules.NoDelete>
+  <AbysmalOrderedWork.Config.Rules.HideWorkTab>Hide Work main tab</AbysmalOrderedWork.Config.Rules.HideWorkTab>
+  <AbysmalOrderedWork.Config.Rules.HideWorkTabTip>Off (default): the vanilla Work main tab stays visible. On: hides only the vanilla Work main tab button and its main-tab hotkey; the tab, its window and other mods' patches stay intact, and turning this off restores it immediately.</AbysmalOrderedWork.Config.Rules.HideWorkTabTip>
   <AbysmalOrderedWork.Config.Rules.WorkTypeColorSwatchTip>Click the swatch (left or right) to choose this WorkType's color. Use Reset WorkType colors to restore defaults.</AbysmalOrderedWork.Config.Rules.WorkTypeColorSwatchTip>
   <AbysmalOrderedWork.Config.Rules.ResetWorkTypeColors>Reset WorkType colors</AbysmalOrderedWork.Config.Rules.ResetWorkTypeColors>
   <AbysmalOrderedWork.Config.Rules.ResetWorkTypeColorsTip>Restore every WorkType color override to its default deterministic color.</AbysmalOrderedWork.Config.Rules.ResetWorkTypeColorsTip>
@@ -137,6 +139,8 @@
   <AbysmalOrderedWork.Config.SchedulerFocus.Section>Scheduler / Focus</AbysmalOrderedWork.Config.SchedulerFocus.Section>
   <AbysmalOrderedWork.Config.SchedulerFocus.Note>Schedule presets and hourly focus editors stay in the pawn Details Schedule tab and their own panels.</AbysmalOrderedWork.Config.SchedulerFocus.Note>
   <AbysmalOrderedWork.Config.SchedulerFocus.Inactive>Focus planning is disabled. Stored focus plans and presets are kept, but hourly focus is not applied and the Schedule Focus modules are hidden.</AbysmalOrderedWork.Config.SchedulerFocus.Inactive>
+  <AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTab>Hide Schedule main tab</AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTab>
+  <AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTabTip>Off (default): the vanilla Schedule main tab stays visible. On: hides only the vanilla Schedule main tab button and its main-tab hotkey; the tab, its window and other mods' patches stay intact, and turning this off restores it immediately.</AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTabTip>
   <AbysmalOrderedWork.Config.Diagnostics.VerboseHint>Verbose diagnostics adds detailed equipment and per-pawn safe-zone output to Player.log; enable only while diagnosing.</AbysmalOrderedWork.Config.Diagnostics.VerboseHint>
   <AbysmalOrderedWork.Config.WorkTab.ViewDraw>View: Draw</AbysmalOrderedWork.Config.WorkTab.ViewDraw>
   <AbysmalOrderedWork.Config.WorkTab.OpenTip>Open Work Control (Draw view)</AbysmalOrderedWork.Config.WorkTab.OpenTip>

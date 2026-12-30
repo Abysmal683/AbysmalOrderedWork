@@ -10,6 +10,8 @@ namespace AbysmalOrderedWork
         public const bool DefaultFocusPlanningEnabled = HourFocusStack.DefaultFocusPlanningEnabled;
         public const bool DefaultZoneSystemEnabled = ZoneFeatureRules.DefaultZoneSystemEnabled;
         public const bool DefaultSafeZoneModuleEnabled = ZoneFeatureRules.DefaultSafeZoneModuleEnabled;
+        public const bool DefaultHideWorkTab = MainTabVisibilityRules.DefaultHideWorkTab;
+        public const bool DefaultHideScheduleTab = MainTabVisibilityRules.DefaultHideScheduleTab;
 
         public bool autoRecommendNewColony = true;
         public bool keepDestroyedPawnOrders;
@@ -21,6 +23,8 @@ namespace AbysmalOrderedWork
         public int uiRefreshIntervalTicks = UiRefreshRules.DefaultIntervalTicks;
         public bool focusPlanningEnabled = DefaultFocusPlanningEnabled;
         public int focusPriorityColumns = HourFocusStack.DefaultPriorityColumns;
+        public bool hideWorkTab = DefaultHideWorkTab;
+        public bool hideScheduleTab = DefaultHideScheduleTab;
         public bool prioritizeLowSkillPassion = true;
         public bool equipmentEnabled = true;
         public bool equipmentIdleWholeMap;
@@ -107,6 +111,36 @@ namespace AbysmalOrderedWork
                 settings != null ? (bool?)settings.focusPlanningEnabled : null);
         }
 
+        /// <summary>Hide vanilla Work main tab switch from the current mod settings.</summary>
+        public static bool HideWorkTab
+        {
+            get
+            {
+                return ResolveHideWorkTab(AbysmalOrderedWorkMod.Settings);
+            }
+        }
+
+        public static bool ResolveHideWorkTab(AbysmalOrderedWorkSettings? settings)
+        {
+            return MainTabVisibilityRules.ResolveHideWorkTab(
+                settings != null ? (bool?)settings.hideWorkTab : null);
+        }
+
+        /// <summary>Hide vanilla Schedule main tab switch from the current mod settings.</summary>
+        public static bool HideScheduleTab
+        {
+            get
+            {
+                return ResolveHideScheduleTab(AbysmalOrderedWorkMod.Settings);
+            }
+        }
+
+        public static bool ResolveHideScheduleTab(AbysmalOrderedWorkSettings? settings)
+        {
+            return MainTabVisibilityRules.ResolveHideScheduleTab(
+                settings != null ? (bool?)settings.hideScheduleTab : null);
+        }
+
         /// <summary>Zones system root switch from the current mod settings.</summary>
         public static bool ZoneSystemEnabled
         {
@@ -189,6 +223,8 @@ namespace AbysmalOrderedWork
             uiRefreshIntervalTicks = UiRefreshRules.DefaultIntervalTicks;
             focusPlanningEnabled = DefaultFocusPlanningEnabled;
             focusPriorityColumns = HourFocusStack.DefaultPriorityColumns;
+            hideWorkTab = DefaultHideWorkTab;
+            hideScheduleTab = DefaultHideScheduleTab;
             prioritizeLowSkillPassion = true;
             equipmentEnabled = true;
             equipmentIdleWholeMap = false;
@@ -253,6 +289,8 @@ namespace AbysmalOrderedWork
                 UiRefreshRules.DefaultIntervalTicks);
             Scribe_Values.Look(ref focusPlanningEnabled, "focusPlanningEnabled", DefaultFocusPlanningEnabled);
             Scribe_Values.Look(ref focusPriorityColumns, "focusPriorityColumns", HourFocusStack.DefaultPriorityColumns);
+            Scribe_Values.Look(ref hideWorkTab, "hideWorkTab", DefaultHideWorkTab);
+            Scribe_Values.Look(ref hideScheduleTab, "hideScheduleTab", DefaultHideScheduleTab);
             Scribe_Values.Look(ref prioritizeLowSkillPassion, "prioritizeLowSkillPassion", true);
             Scribe_Values.Look(ref equipmentEnabled, "equipmentEnabled", true);
             Scribe_Values.Look(ref equipmentIdleWholeMap, "equipmentIdleWholeMap", false);

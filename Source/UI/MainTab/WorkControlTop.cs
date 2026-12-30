@@ -88,17 +88,22 @@ namespace AbysmalOrderedWork.UI
                 TooltipHandler.TipRegion(detailsRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.DetailsTip", "More details for the first selected pawn"));
             }
 
-            if (Widgets.ButtonText(viewRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ViewNumeric", "View: Numeric")))
+            bool hideWorkTab = MainTabVisibilityRules.IsHidden(MainTabVisibilityRules.WorkDefName,
+                AbysmalOrderedWorkSettings.HideWorkTab, AbysmalOrderedWorkSettings.HideScheduleTab);
+            if (!hideWorkTab)
             {
-                MainButtonDef workTab = DefDatabase<MainButtonDef>.GetNamedSilentFail("Work");
-                if (workTab != null)
+                if (Widgets.ButtonText(viewRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ViewNumeric", "View: Numeric")))
                 {
-                    Find.MainTabsRoot.ToggleTab(workTab, true);
+                    MainButtonDef workTab = DefDatabase<MainButtonDef>.GetNamedSilentFail("Work");
+                    if (workTab != null)
+                    {
+                        Find.MainTabsRoot.ToggleTab(workTab, true);
+                    }
                 }
-            }
-            if (Mouse.IsOver(viewRect))
-            {
-                TooltipHandler.TipRegion(viewRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ViewTip", "Open the vanilla Work tab (Numeric view)"));
+                if (Mouse.IsOver(viewRect))
+                {
+                    TooltipHandler.TipRegion(viewRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ViewTip", "Open the vanilla Work tab (Numeric view)"));
+                }
             }
         }
 

@@ -101,6 +101,12 @@ namespace AbysmalOrderedWork.Core
         public int FocusPriorityColumns { get; set; } =
             HourFocusStack.DefaultPriorityColumns;
 
+        [JsonPropertyName("hideWorkTab")]
+        public bool HideWorkTab { get; set; } = MainTabVisibilityRules.DefaultHideWorkTab;
+
+        [JsonPropertyName("hideScheduleTab")]
+        public bool HideScheduleTab { get; set; } = MainTabVisibilityRules.DefaultHideScheduleTab;
+
         [JsonPropertyName("prioritizeLowSkillPassion")]
         public bool PrioritizeLowSkillPassion { get; set; } = true;
 
@@ -277,6 +283,8 @@ namespace AbysmalOrderedWork.Core
                 UiRefreshIntervalTicks = UiRefreshIntervalTicks,
                 FocusPlanningEnabled = FocusPlanningEnabled,
                 FocusPriorityColumns = FocusPriorityColumns,
+                HideWorkTab = HideWorkTab,
+                HideScheduleTab = HideScheduleTab,
                 PrioritizeLowSkillPassion = PrioritizeLowSkillPassion,
                 EquipmentEnabled = EquipmentEnabled,
                 EquipmentIdleWholeMap = EquipmentIdleWholeMap,
