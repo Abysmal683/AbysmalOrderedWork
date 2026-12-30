@@ -18,6 +18,14 @@ namespace AbysmalOrderedWork.Config
         private static bool cacheValid;
         private static string? cachedSelectedProfile;
         private static bool selectedProfileCached;
+        private static WorkConfigProfile? cachedReference;
+        private static bool referenceCached;
+
+        /// <summary>
+        /// Monotonic revision bumped whenever a profile/reference write or
+        /// invalidation happens, so UI caches can invalidate in O(1).
+        /// </summary>
+        public static int Revision { get; private set; }
 
         public static string RootDirectory
         {
@@ -80,6 +88,9 @@ namespace AbysmalOrderedWork.Config
             cachedEditingName = null;
             cachedSelectedProfile = null;
             selectedProfileCached = false;
+            cachedReference = null;
+            referenceCached = false;
+            Revision++;
         }
 
         public static WorkConfigProfile? LoadPending(string profile)
@@ -120,7 +131,12 @@ namespace AbysmalOrderedWork.Config
 
         public static WorkConfigProfile? LoadReference()
         {
-            return WorkConfigSerializer.LoadReference();
+            if (!referenceCached || cachedReference == null)
+            {
+                cachedReference = WorkConfigSerializer.LoadReference();
+                referenceCached = cachedReference != null;
+            }
+            return cachedReference;
         }
 
         public static bool EnsureReference()

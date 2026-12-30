@@ -19,7 +19,9 @@ namespace AbysmalOrderedWork
         private List<string> cachedSchedulerPresetNames = new List<string>();
         private List<string> cachedFocusPresetNames = new List<string>();
         private int globalTagNamesLoadedAt = int.MinValue;
+        private int globalTagNamesRevision;
         private int presetNamesLoadedAt = int.MinValue;
+        internal int GlobalTagNamesRevision { get { return globalTagNamesRevision; } }
         private int autoImportTagsSelectedIndex = -1;
         private int autoImportSchedulerSelectedIndex = -1;
         private int autoImportFocusSelectedIndex = -1;
@@ -40,8 +42,13 @@ namespace AbysmalOrderedWork
                 return cachedGlobalTagNames;
             }
             globalTagNamesLoadedAt = now;
-            cachedGlobalTagNames = DistinctExactNames(
+            List<string> loaded = DistinctExactNames(
                 EquipmentSetStore.LoadLibraryAll().Select(set => set?.Name));
+            if (!loaded.SequenceEqual(cachedGlobalTagNames, StringComparer.Ordinal))
+            {
+                cachedGlobalTagNames = loaded;
+                globalTagNamesRevision++;
+            }
             return cachedGlobalTagNames;
         }
 

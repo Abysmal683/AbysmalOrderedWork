@@ -16,6 +16,17 @@ namespace AbysmalOrderedWork
 {
     public partial class AbysmalOrderedWorkMod : Mod
     {
+        private sealed class PinRowCache
+        {
+            public string Id = "";
+            public string Label = "";
+            public string Tooltip = "";
+        }
+
+        private WorkTypeTabCacheKey? pinCacheKey;
+        private readonly List<PinRowCache> pinCacheRows = new List<PinRowCache>();
+        private string pinCacheDefaultTip = "";
+
         private void DrawAllowEmptyOriginToggle(Listing_Standard list)
         {
             bool enabled = Settings.allowEmptyOrigin;
@@ -59,6 +70,11 @@ namespace AbysmalOrderedWork
             }
             list.Gap(UiSpacing.RowPadding);
 
+            if (Settings.autoImportTagsIncludeWorkTypes)
+            {
+                EnsureGlobalTagNamesLoaded();
+            }
+            WorkTypeTabCacheKey workTypeKey = BuildWorkTypeTabCacheKey(activeProfileName);
             splitMerge.EnsureSplitMergeDefaults(activeProfileName);
 
             if (DrawSettingsSection(list, SettingsTabs.WorkOrderSection,
@@ -66,7 +82,7 @@ namespace AbysmalOrderedWork
             {
                 list.Label(ConfigText("AbysmalOrderedWork.Config.Rules.WorkOrderInfo",
                     "Work type order (top = first). Drag rows to reorder:"));
-                workOrderRulesPanel.Draw(list, this, activeProfileName);
+                workOrderRulesPanel.Draw(list, this, activeProfileName, workTypeKey);
             }
             list.Gap(UiSpacing.MediumLarge);
 
@@ -81,6 +97,7 @@ namespace AbysmalOrderedWork
             if (DrawSettingsSection(list, SettingsTabs.RecommendationPinsSection,
                 ConfigText("AbysmalOrderedWork.Config.Rules.PinsSection", "Recommendation pins")))
             {
+                EnsurePinCache(workTypeKey);
                 UiCheckboxRow.Draw(list,
                     ConfigText("AbysmalOrderedWork.Config.Rules.PrioritizePassion", "Prioritize low-level passion over work without skill"),
                     ref Settings.prioritizeLowSkillPassion, false,
@@ -115,7 +132,7 @@ namespace AbysmalOrderedWork
                     DrawReorderRowSurface(row, label, !dragging && Mouse.IsOver(row), false);
                     if (!dragging)
                     {
-                        TooltipHandler.TipRegion(row, WorkTypeTooltip(id));
+                        TooltipHandler.TipRegion(row, PinTooltip(i));
                         if (Event.current.type == EventType.MouseDown
                             && Event.current.button == 1 && Mouse.IsOver(row))
                         {
@@ -177,8 +194,7 @@ namespace AbysmalOrderedWork
                 }
                 TooltipHandler.TipRegion(
                     pinButtonRect,
-                    ConfigText("AbysmalOrderedWork.Config.Rules.DefaultPinsTip",
-                        "Default pins: Patient, PatientBedRest, Firefighter. Pins are global and applied in this order before scoring."));
+                    pinCacheDefaultTip);
             }
             list.Gap(UiSpacing.MediumLarge);
 
@@ -296,16 +312,53 @@ namespace AbysmalOrderedWork
                 }));
         }
 
+        private void EnsurePinCache(WorkTypeTabCacheKey key)
+        {
+            if (pinCacheKey != null && pinCacheKey.Equals(key))
+            {
+                return;
+            }
+            pinCacheKey = key;
+            pinCacheRows.Clear();
+            pinCacheDefaultTip = ConfigText("AbysmalOrderedWork.Config.Rules.DefaultPinsTip",
+                "Default pins: Patient, PatientBedRest, Firefighter. Pins are global and applied in this order before scoring.");
+            if (Settings.recommendationPins == null)
+            {
+                return;
+            }
+            for (int i = 0; i < Settings.recommendationPins.Count; i++)
+            {
+                string id = Settings.recommendationPins[i];
+                WorkTypeDef pin = DefDatabase<WorkTypeDef>.GetNamedSilentFail(id);
+                pinCacheRows.Add(new PinRowCache
+                {
+                    Id = id,
+                    Label = (i + 1) + ". " + (pin != null ? pin.labelShort : id),
+                    Tooltip = WorkTypeTooltip(id)
+                });
+            }
+        }
+
         private string RecommendationPinLabel(int index)
         {
             if (Settings.recommendationPins == null || index < 0
-                || index >= Settings.recommendationPins.Count)
+                || index >= Settings.recommendationPins.Count
+                || index >= pinCacheRows.Count)
             {
                 return "";
             }
-            string id = Settings.recommendationPins[index];
-            WorkTypeDef pin = DefDatabase<WorkTypeDef>.GetNamedSilentFail(id);
-            return (index + 1) + ". " + (pin != null ? pin.labelShort : id);
+            return pinCacheRows[index].Label;
+        }
+
+        private string PinTooltip(int index)
+        {
+            if (Settings.recommendationPins == null || index < 0
+                || index >= Settings.recommendationPins.Count
+                || index >= pinCacheRows.Count)
+            {
+                return "";
+            }
+            return pinCacheRows[index].Tooltip;
         }
     }
 }

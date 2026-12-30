@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AbysmalOrderedWork.Config;
@@ -30,50 +30,116 @@ namespace AbysmalOrderedWork
         private bool initialized;
         private bool restorePending;
         private string? cachedProfile;
+        private int draftVersion;
+        private WorkTypeTabCacheKey? cacheKey;
+        private int cachedRowWidthBits;
+        private bool rowsBuilt;
+        private WorkOrderTabCache cache = new WorkOrderTabCache();
 
-        internal void Draw(Listing_Standard list, AbysmalOrderedWorkMod host, string activeProfile)
+        private sealed class WorkTypeRowCache
+        {
+            public string DefName = "";
+            public WorkTypeDef? Type;
+            public string BaseLabel = "";
+            public string Tooltip = "";
+            public string? TagName;
+            public string TagLabel = "";
+            public string TagTip = "";
+            public Color? TagTint;
+            public float TagWidth;
+            public string ShownTagLabel = "";
+        }
+
+        private sealed class WorkOrderTabCache
+        {
+            public WorkConfigProfile? Profile;
+            public WorkConfigProfile? Reference;
+            public List<WorkTypeDef> OrderedTypes = new List<WorkTypeDef>();
+            public bool HasHidden;
+            public readonly Dictionary<string, WorkTypeRowCache> Rows =
+                new Dictionary<string, WorkTypeRowCache>(StringComparer.Ordinal);
+            public List<string> ReferenceOrder = new List<string>();
+            public int ReferenceOrderDraftVersion = -1;
+            public string HiddenSuffix = "";
+            public string HiddenHint = "";
+            public string SwatchTip = "";
+            public string ChangedLabel = "";
+            public string NoneTagLabel = "";
+            public string TagButtonTip = "";
+            public string MissingTagTip = "";
+            public string ApplyWorkOrderLabel = "";
+            public string ApplyWorkOrderTipOn = "";
+            public string ApplyWorkOrderTipOff = "";
+            public string CancelWorkOrderLabel = "";
+            public string CancelWorkOrderTipOn = "";
+            public string CancelWorkOrderTipOff = "";
+            public string RestoreWorkOrderLabel = "";
+            public string ConfirmRestoreWorkOrderLabel = "";
+            public string RestoreWorkOrderTipOn = "";
+            public string ConfirmRestoreWorkOrderTipOn = "";
+            public string RestoreWorkOrderTipOff = "";
+            public string ResetColorsLabel = "";
+            public string ResetColorsTip = "";
+        }
+
+        internal void Draw(Listing_Standard list, AbysmalOrderedWorkMod host, string activeProfile,
+            WorkTypeTabCacheKey key)
         {
             if (cachedProfile != activeProfile)
             {
                 cachedProfile = activeProfile;
                 initialized = false;
             }
-            WorkConfigProfile? profile = WorkConfigStore.LoadEditingProfile(activeProfile);
-            WorkConfigProfile? reference = WorkConfigStore.LoadReference();
-            List<string> referenceOrder = BuildReferenceOrder(profile, reference, draft);
-            bool hasHidden = HasHiddenWorkType(profile);
+            bool showClothingTags = AbysmalOrderedWorkMod.Settings.autoImportTagsIncludeWorkTypes;
+            float rowWidth = list.ColumnWidth;
+            int rowWidthBits = BitConverter.SingleToInt32Bits(rowWidth);
+            if (cacheKey == null || !cacheKey.Equals(key) || cachedRowWidthBits != rowWidthBits)
+            {
+                cacheKey = key;
+                cachedRowWidthBits = rowWidthBits;
+                cache = BuildCache(activeProfile);
+                rowsBuilt = false;
+            }
+            WorkConfigProfile? profile = cache.Profile;
+            WorkConfigProfile? reference = cache.Reference;
+            if (!initialized)
+            {
+                draft.Clear();
+                baseline.Clear();
+                for (int i = 0; i < cache.OrderedTypes.Count; i++)
+                {
+                    draft.Add(cache.OrderedTypes[i].defName);
+                    baseline.Add(cache.OrderedTypes[i].defName);
+                }
+                initialized = true;
+                draftVersion++;
+            }
+            if (!rowsBuilt || !RowsMatchDraft())
+            {
+                BuildRows(host, showClothingTags, rowWidth);
+                rowsBuilt = true;
+            }
+            if (cache.ReferenceOrderDraftVersion != draftVersion)
+            {
+                cache.ReferenceOrder = BuildReferenceOrder(profile, reference, draft);
+                cache.ReferenceOrderDraftVersion = draftVersion;
+            }
+            List<string> referenceOrder = cache.ReferenceOrder;
+            bool hasHidden = cache.HasHidden;
             bool canRestore = reference != null && referenceOrder.Count > 0
                 && (!draft.SequenceEqual(referenceOrder) || hasHidden);
             if (!canRestore && restorePending)
             {
                 restorePending = false;
             }
-            List<WorkTypeDef> orderedTypes = WorkConfigStore.GetOrderedVisibleWorkTypes(profile);
-            if (!initialized)
-            {
-                draft.Clear();
-                baseline.Clear();
-                for (int i = 0; i < orderedTypes.Count; i++)
-                {
-                    draft.Add(orderedTypes[i].defName);
-                    baseline.Add(orderedTypes[i].defName);
-                }
-                initialized = true;
-            }
 
             UiRestartNotice.Draw(list, UiRestartNotice.WorkTypeOrder);
             host.BeginReorderDragFrame();
-            bool showClothingTags = AbysmalOrderedWorkMod.Settings.autoImportTagsIncludeWorkTypes;
-            List<string> clothingGlobalNames = showClothingTags
-                ? host.EnsureGlobalTagNamesLoaded()
-                : new List<string>();
-            List<WorkTypeClothingTag> clothingTemplate = showClothingTags
-                ? host.GetWorkTypeClothingTemplate()
-                : new List<WorkTypeClothingTag>();
             List<int> existing = new List<int>();
             for (int i = 0; i < draft.Count; i++)
             {
-                if (DefDatabase<WorkTypeDef>.GetNamedSilentFail(draft[i]) != null)
+                if (cache.Rows.TryGetValue(draft[i], out WorkTypeRowCache? existingRow)
+                    && existingRow.Type != null)
                 {
                     existing.Add(i);
                 }
@@ -104,20 +170,19 @@ namespace AbysmalOrderedWork
                         true, true, null, gapLabel);
                 }
                 int i = existing[v];
-                WorkTypeDef? type = DefDatabase<WorkTypeDef>.GetNamedSilentFail(draft[i]);
-                if (type == null)
+                if (!cache.Rows.TryGetValue(draft[i], out WorkTypeRowCache? rowCache)
+                    || rowCache.Type == null)
                 {
                     continue;
                 }
+                WorkTypeDef type = rowCache.Type;
                 Rect row = list.GetRect(RowHeight);
                 UiZebra.Draw(row, i);
                 string rowLabel = RowLabel(draft, profile, i);
                 bool dragging = host.IsReorderDragging(1);
                 Rect swatch = RowSwatchRect(row);
                 bool changed = i >= baseline.Count || draft[i] != baseline[i];
-                string? tagName = showClothingTags
-                    ? WorkTypeClothingTagRules.LookupTagName(clothingTemplate, type.defName)
-                    : null;
+                string? tagName = showClothingTags ? rowCache.TagName : null;
                 float tagWidth = 0f;
                 Rect tagRect = default(Rect);
                 string tagLabel = "";
@@ -126,39 +191,13 @@ namespace AbysmalOrderedWork
                 Color? tagTint = null;
                 if (showClothingTags)
                 {
-                    bool missing = tagName != null
-                        && !WorkTypeClothingTagRules.TagExists(clothingGlobalNames, tagName);
-                    tagLabel = tagName ?? AbysmalOrderedWorkMod.ConfigText(
-                        "AbysmalOrderedWork.Config.Rules.WorkTypeClothing.None", "None");
-                    tagTip = missing
-                        ? AbysmalOrderedWorkMod.ConfigText(
-                            "AbysmalOrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
-                            WorkTypeClothingTagRules.MissingTagTooltipText)
-                        : AbysmalOrderedWorkMod.ConfigText(
-                            "AbysmalOrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip",
-                            "Click to choose one global tag for this WorkType or clear it.");
-                    tagTint = missing ? UiColors.WarningText : (Color?)null;
-                    float maxTagWidth = Mathf.Max(0f, Mathf.Min(
-                        WorkTypeClothingTagRules.CompactTagButtonMaxWidth,
-                        swatch.x - RowActionGap - row.x));
-                    float minTagWidth = Mathf.Min(
-                        WorkTypeClothingTagRules.CompactTagButtonMinWidth, maxTagWidth);
-                    tagWidth = WorkTypeClothingTagRules.CompactTagButtonWidth(
-                        UiPresetDialog.MeasureTextWidth(tagLabel), minTagWidth, maxTagWidth);
+                    tagLabel = rowCache.TagLabel;
+                    tagTip = rowCache.TagTip;
+                    tagTint = rowCache.TagTint;
+                    tagWidth = rowCache.TagWidth;
+                    shownTagLabel = rowCache.ShownTagLabel;
                     tagRect = new Rect(swatch.x - RowActionGap - tagWidth,
                         row.y, tagWidth, row.height);
-                    shownTagLabel = WorkTypeClothingTagRules.FitCompactTagButtonLabel(
-                        tagLabel,
-                        Mathf.Max(0f,
-                            tagWidth - WorkTypeClothingTagRules.CompactTagButtonPadding),
-                        delegate(string text)
-                        {
-                            return UiPresetDialog.MeasureTextWidth(text);
-                        });
-                    if (shownTagLabel != tagLabel)
-                    {
-                        tagTip += "\n" + tagLabel;
-                    }
                 }
                 float labelReserve = RowLabelReserve
                     + (showClothingTags ? tagWidth + RowActionGap : 0f)
@@ -198,10 +237,8 @@ namespace AbysmalOrderedWork
                 bool rowControlHandled = swatchHandled || tagHandled;
                 if (!dragging)
                 {
-                    TooltipHandler.TipRegion(row, AbysmalOrderedWorkMod.WorkTypeTooltip(type.defName));
-                    TooltipHandler.TipRegion(swatch, AbysmalOrderedWorkMod.ConfigText(
-                        "AbysmalOrderedWork.Config.Rules.WorkTypeColorSwatchTip",
-                        "Click the swatch (left or right) to choose this WorkType's color. Use Reset WorkType colors to restore defaults."));
+                    TooltipHandler.TipRegion(row, rowCache.Tooltip);
+                    TooltipHandler.TipRegion(swatch, cache.SwatchTip);
                 }
                 if (changed)
                 {
@@ -210,10 +247,11 @@ namespace AbysmalOrderedWork
                         : swatch.x - RowActionGap;
                     Widgets.Label(new Rect(Mathf.Max(row.x, changedRight - ChangedLabelWidth),
                             row.y, ChangedLabelWidth, UiSpacing.CompactRowHeight),
-                        AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.Changed", "Changed"));
+                        cache.ChangedLabel);
                 }
                 if (!rowControlHandled && Mouse.IsOver(row)
                     && Event.current.type == EventType.MouseDown && Event.current.button == 1
+                    && profile != null
                     && profile.WorkTypes.TryGetValue(type.defName, out WorkTypeConfig? hiddenConfig)
                     && hiddenConfig != null)
                 {
@@ -221,6 +259,7 @@ namespace AbysmalOrderedWork
                     hiddenConfig.Visible = true;
                     host.CommitProfile(profile);
                     initialized = false;
+                    draftVersion++;
                     Event.current.Use();
                 }
                 if (!rowControlHandled)
@@ -253,7 +292,7 @@ namespace AbysmalOrderedWork
                         if (previewChanged)
                         {
                             Widgets.Label(new Rect(card.xMax - 86f, card.y, 60f, UiSpacing.CompactRowHeight),
-                                AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.Changed", "Changed"));
+                                cache.ChangedLabel);
                         }
                     });
             }
@@ -264,34 +303,30 @@ namespace AbysmalOrderedWork
             List<PresetDialogButton> actions = new List<PresetDialogButton>
             {
                 UiPresetDialog.Button(
-                    AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.ApplyWorkOrder", "Apply work order"),
-                    changedOrder
-                        ? AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.ApplyWorkOrderTip", "Apply the reordered WorkTypes.")
-                        : AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.ApplyWorkOrderNoChanges", "No work order changes to apply."),
+                    cache.ApplyWorkOrderLabel,
+                    changedOrder ? cache.ApplyWorkOrderTipOn : cache.ApplyWorkOrderTipOff,
                     changedOrder, null, 140f),
                 UiPresetDialog.Button(
-                    AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.CancelWorkOrder", "Cancel work order"),
-                    changedOrder
-                        ? AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.CancelWorkOrderTip", "Discard the work order draft.")
-                        : AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.CancelWorkOrderNoChanges", "No work order changes to cancel."),
+                    cache.CancelWorkOrderLabel,
+                    changedOrder ? cache.CancelWorkOrderTipOn : cache.CancelWorkOrderTipOff,
                     changedOrder, null, 140f),
                 UiPresetDialog.Button(
                     restorePending
-                        ? AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.ConfirmRestoreWorkOrder", "Confirm restore")
-                        : AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.RestoreWorkOrder", "Restore reference order"),
+                        ? cache.ConfirmRestoreWorkOrderLabel
+                        : cache.RestoreWorkOrderLabel,
                     canRestore
                         ? (restorePending
-                            ? AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip", "Click again to restore the order and visibility from reference.json.")
-                            : AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.RestoreWorkOrderTip", "Restore WorkType order and visibility from reference.json."))
-                        : AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.RestoreWorkOrderNoChanges", "The current order and visibility already match reference.json."),
+                            ? cache.ConfirmRestoreWorkOrderTipOn
+                            : cache.RestoreWorkOrderTipOn)
+                        : cache.RestoreWorkOrderTipOff,
                     canRestore,
                     restorePending ? UiColors.ConfirmDanger : (Color?)null, 170f)
             };
             if (WorkTypeColorRegistry.HasAnyOverride)
             {
                 actions.Add(UiPresetDialog.Button(
-                    AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.ResetWorkTypeColors", "Reset WorkType colors"),
-                    AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.ResetWorkTypeColorsTip", "Restore every WorkType color override to its default deterministic color."),
+                    cache.ResetColorsLabel,
+                    cache.ResetColorsTip,
                     true, null, 170f));
             }
             int action = UiPresetDialog.DrawActionRow(buttons, actions);
@@ -304,6 +339,7 @@ namespace AbysmalOrderedWork
             {
                 draft.Clear();
                 draft.AddRange(baseline);
+                draftVersion++;
                 restorePending = false;
             }
             else if (action == 2)
@@ -324,9 +360,150 @@ namespace AbysmalOrderedWork
             }
 
             list.Gap(UiSpacing.Pad);
-            string hiddenHint = AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.HiddenHint",
-                "Right-click a WorkType row to mark it hidden or visible. Hidden WorkTypes stay active but are invisible in Work tab and Work Control.");
+            string hiddenHint = cache.HiddenHint;
             list.Label(hiddenHint);
+        }
+
+        private WorkOrderTabCache BuildCache(string activeProfile)
+        {
+            WorkConfigProfile? profile = WorkConfigStore.LoadEditingProfile(activeProfile);
+            WorkConfigProfile? reference = WorkConfigStore.LoadReference();
+            WorkOrderTabCache next = new WorkOrderTabCache
+            {
+                Profile = profile,
+                Reference = reference,
+                OrderedTypes = WorkConfigStore.GetOrderedVisibleWorkTypes(profile),
+                HasHidden = HasHiddenWorkType(profile)
+            };
+            next.HiddenSuffix = " [" + AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.HiddenSuffix", "hidden") + "]";
+            next.HiddenHint = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.HiddenHint",
+                "Right-click a WorkType row to mark it hidden or visible. Hidden WorkTypes stay active but are invisible in Work tab and Work Control.");
+            next.SwatchTip = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.WorkTypeColorSwatchTip",
+                "Click the swatch (left or right) to choose this WorkType's color. Use Reset WorkType colors to restore defaults.");
+            next.ChangedLabel = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.Changed", "Changed");
+            next.NoneTagLabel = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.WorkTypeClothing.None", "None");
+            next.TagButtonTip = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.WorkTypeClothing.TagButtonTip",
+                "Click to choose one global tag for this WorkType or clear it.");
+            next.MissingTagTip = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.WorkTypeClothing.MissingTagTip",
+                WorkTypeClothingTagRules.MissingTagTooltipText);
+            next.ApplyWorkOrderLabel = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.ApplyWorkOrder", "Apply work order");
+            next.ApplyWorkOrderTipOn = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.ApplyWorkOrderTip",
+                "Apply the reordered WorkTypes.");
+            next.ApplyWorkOrderTipOff = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.ApplyWorkOrderNoChanges",
+                "No work order changes to apply.");
+            next.CancelWorkOrderLabel = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.CancelWorkOrder", "Cancel work order");
+            next.CancelWorkOrderTipOn = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.CancelWorkOrderTip",
+                "Discard the work order draft.");
+            next.CancelWorkOrderTipOff = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.CancelWorkOrderNoChanges",
+                "No work order changes to cancel.");
+            next.ConfirmRestoreWorkOrderLabel = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.ConfirmRestoreWorkOrder", "Confirm restore");
+            next.RestoreWorkOrderLabel = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.RestoreWorkOrder", "Restore reference order");
+            next.ConfirmRestoreWorkOrderTipOn = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.ConfirmRestoreWorkOrderTip",
+                "Click again to restore the order and visibility from reference.json.");
+            next.RestoreWorkOrderTipOn = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.RestoreWorkOrderTip",
+                "Restore WorkType order and visibility from reference.json.");
+            next.RestoreWorkOrderTipOff = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.RestoreWorkOrderNoChanges",
+                "The current order and visibility already match reference.json.");
+            next.ResetColorsLabel = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.ResetWorkTypeColors", "Reset WorkType colors");
+            next.ResetColorsTip = AbysmalOrderedWorkMod.ConfigText(
+                "AbysmalOrderedWork.Config.Rules.ResetWorkTypeColorsTip",
+                "Restore every WorkType color override to its default deterministic color.");
+            return next;
+        }
+
+        private bool RowsMatchDraft()
+        {
+            if (cache.Rows.Count != draft.Count)
+            {
+                return false;
+            }
+            for (int i = 0; i < draft.Count; i++)
+            {
+                if (!cache.Rows.ContainsKey(draft[i]))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private void BuildRows(AbysmalOrderedWorkMod host, bool showClothingTags, float rowWidth)
+        {
+            cache.Rows.Clear();
+            List<string> clothingGlobalNames = showClothingTags
+                ? host.EnsureGlobalTagNamesLoaded()
+                : new List<string>();
+            List<WorkTypeClothingTag> clothingTemplate = showClothingTags
+                ? host.GetWorkTypeClothingTemplate()
+                : new List<WorkTypeClothingTag>();
+            for (int i = 0; i < draft.Count; i++)
+            {
+                string defName = draft[i];
+                if (cache.Rows.ContainsKey(defName))
+                {
+                    continue;
+                }
+                WorkTypeRowCache row = new WorkTypeRowCache { DefName = defName };
+                WorkTypeDef? type = DefDatabase<WorkTypeDef>.GetNamedSilentFail(defName);
+                row.Type = type;
+                row.BaseLabel = type != null ? type.labelShort : defName;
+                row.Tooltip = type != null
+                    ? AbysmalOrderedWorkMod.WorkTypeTooltip(type.defName)
+                    : defName;
+                if (showClothingTags && type != null)
+                {
+                    string? tagName = WorkTypeClothingTagRules.LookupTagName(clothingTemplate, type.defName);
+                    row.TagName = tagName;
+                    bool missing = tagName != null
+                        && !WorkTypeClothingTagRules.TagExists(clothingGlobalNames, tagName);
+                    string tagLabel = tagName ?? cache.NoneTagLabel;
+                    string tagTip = missing
+                        ? cache.MissingTagTip
+                        : cache.TagButtonTip;
+                    row.TagTint = missing ? UiColors.WarningText : (Color?)null;
+                    float maxTagWidth = Mathf.Max(0f, Mathf.Min(
+                        WorkTypeClothingTagRules.CompactTagButtonMaxWidth,
+                        rowWidth - RowHandleReserve - ColorSwatchSize - RowActionGap));
+                    float minTagWidth = Mathf.Min(
+                        WorkTypeClothingTagRules.CompactTagButtonMinWidth, maxTagWidth);
+                    row.TagWidth = WorkTypeClothingTagRules.CompactTagButtonWidth(
+                        UiPresetDialog.MeasureTextWidth(tagLabel), minTagWidth, maxTagWidth);
+                    row.TagLabel = tagLabel;
+                    row.ShownTagLabel = WorkTypeClothingTagRules.FitCompactTagButtonLabel(
+                        tagLabel,
+                        Mathf.Max(0f,
+                            row.TagWidth - WorkTypeClothingTagRules.CompactTagButtonPadding),
+                        delegate(string text)
+                        {
+                            return UiPresetDialog.MeasureTextWidth(text);
+                        });
+                    if (row.ShownTagLabel != tagLabel)
+                    {
+                        tagTip += "\n" + tagLabel;
+                    }
+                    row.TagTip = tagTip;
+                }
+                cache.Rows[defName] = row;
+            }
         }
 
         private static bool HasHiddenWorkType(WorkConfigProfile? profile)
@@ -352,19 +529,22 @@ namespace AbysmalOrderedWork
                 }));
         }
 
-        private static string RowLabel(List<string> draft, WorkConfigProfile? profile, int index)
+        private string RowLabel(List<string> draft, WorkConfigProfile? profile, int index)
         {
             if (index < 0 || index >= draft.Count)
             {
                 return "";
             }
-            WorkTypeDef? type = DefDatabase<WorkTypeDef>.GetNamedSilentFail(draft[index]);
-            string label = (index + 1) + ". " + (type != null ? type.labelShort : draft[index]);
+            string defName = draft[index];
+            string baseLabel = cache.Rows.TryGetValue(defName, out WorkTypeRowCache? row)
+                ? row.BaseLabel
+                : defName;
+            string label = (index + 1) + ". " + baseLabel;
             if (profile != null
-                && profile.WorkTypes.TryGetValue(draft[index], out WorkTypeConfig? rowConfig)
+                && profile.WorkTypes.TryGetValue(defName, out WorkTypeConfig? rowConfig)
                 && rowConfig != null && rowConfig.Hidden)
             {
-                label += " [" + AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.HiddenSuffix", "hidden") + "]";
+                label += cache.HiddenSuffix;
             }
             return label;
         }
@@ -403,11 +583,13 @@ namespace AbysmalOrderedWork
             draft.AddRange(restored);
             baseline.Clear();
             baseline.AddRange(restored);
+            draftVersion++;
+            rowsBuilt = false;
             Messages.Message(AbysmalOrderedWorkMod.ConfigText("AbysmalOrderedWork.Config.Rules.OrderRestored",
                 "Work type order and visibility restored from reference."), MessageTypeDefOf.TaskCompletion, false);
         }
 
-        private static List<string> BuildReferenceOrder(WorkConfigProfile profile, WorkConfigProfile? reference, List<string>? current)
+        private static List<string> BuildReferenceOrder(WorkConfigProfile? profile, WorkConfigProfile? reference, List<string>? current)
         {
             List<string> result = new List<string>();
             if (profile != null && reference != null)
@@ -436,6 +618,7 @@ namespace AbysmalOrderedWork
             string value = draft[from];
             draft.RemoveAt(from);
             draft.Insert(to, value);
+            draftVersion++;
         }
 
         private void Apply(AbysmalOrderedWorkMod host, string activeProfile)

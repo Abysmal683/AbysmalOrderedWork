@@ -110,6 +110,13 @@ namespace AbysmalOrderedWork
         private readonly object mergeDestColumnOwner = new object();
         private AbysmalOrderedWorkMod host = null!;
         private string activeProfile = "default";
+        private string defaultsProfile = "";
+        private int defaultsRevision = -1;
+        private int giversCacheRevision = -1;
+        private readonly Dictionary<string, List<WorkGiverDef>> giversByWorkType =
+            new Dictionary<string, List<WorkGiverDef>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> giverWorkTypeByGiver =
+            new Dictionary<string, string>(StringComparer.Ordinal);
 
         internal int EditorMode = EditorSplit;
         internal string SplitOrigin = "";
@@ -368,6 +375,13 @@ namespace AbysmalOrderedWork
 
         private void EnsureSplitMergeDefaults()
         {
+            if (defaultsProfile == activeProfile
+                && defaultsRevision == WorkConfigStore.Revision)
+            {
+                return;
+            }
+            defaultsProfile = activeProfile;
+            defaultsRevision = WorkConfigStore.Revision;
             WorkConfigProfile? editing = LoadEditingProfile();
             string fallback = editing != null
                 ? WorkConfigStore.GetOrderedVisibleWorkTypes(editing).FirstOrDefault()?.defName ?? ""
@@ -402,13 +416,7 @@ namespace AbysmalOrderedWork
 
         private WorkConfigProfile? LoadEditingProfile()
         {
-            WorkConfigProfile? pending = WorkConfigStore.LoadPending(activeProfile);
-            if (pending != null)
-            {
-                return pending;
-            }
-            WorkConfigLoadResult active = WorkConfigStore.LoadActiveWithFallback(activeProfile);
-            return active != null ? active.Profile : null;
+            return WorkConfigStore.LoadEditingProfile(activeProfile);
         }
 
         internal void SafeSplitMergeAction(Action action)
@@ -529,26 +537,57 @@ namespace AbysmalOrderedWork
             return new string(chars);
         }
 
-        private static bool GiverBelongsTo(string giverName, string workTypeDefName)
+        private void EnsureGiverCache()
+        {
+            if (giversCacheRevision == WorkConfigStore.Revision)
+            {
+                return;
+            }
+            giversCacheRevision = WorkConfigStore.Revision;
+            giversByWorkType.Clear();
+            giverWorkTypeByGiver.Clear();
+            foreach (WorkGiverDef giver in DefDatabase<WorkGiverDef>.AllDefsListForReading)
+            {
+                if (giver == null || giver.workType == null
+                    || string.IsNullOrEmpty(giver.defName))
+                {
+                    continue;
+                }
+                if (!giverWorkTypeByGiver.ContainsKey(giver.defName))
+                {
+                    giverWorkTypeByGiver[giver.defName] = giver.workType.defName;
+                }
+            }
+        }
+
+        private bool GiverBelongsTo(string giverName, string workTypeDefName)
         {
             if (string.IsNullOrEmpty(giverName) || string.IsNullOrEmpty(workTypeDefName))
             {
                 return false;
             }
-            WorkGiverDef giver = DefDatabase<WorkGiverDef>.GetNamedSilentFail(giverName);
-            return giver != null && giver.workType != null && giver.workType.defName == workTypeDefName;
+            EnsureGiverCache();
+            return giverWorkTypeByGiver.TryGetValue(giverName, out string? owner)
+                && owner == workTypeDefName;
         }
 
-        private static List<WorkGiverDef> GiversForWorkType(string workTypeDefName)
+        private List<WorkGiverDef> GiversForWorkType(string workTypeDefName)
         {
             if (string.IsNullOrEmpty(workTypeDefName))
             {
                 return new List<WorkGiverDef>();
             }
-            return DefDatabase<WorkGiverDef>.AllDefsListForReading
+            EnsureGiverCache();
+            if (giversByWorkType.TryGetValue(workTypeDefName, out List<WorkGiverDef>? cached))
+            {
+                return cached;
+            }
+            List<WorkGiverDef> result = DefDatabase<WorkGiverDef>.AllDefsListForReading
                 .Where(g => g != null && g.workType != null && g.workType.defName == workTypeDefName)
                 .OrderByDescending(g => g.priorityInType)
                 .ToList();
+            giversByWorkType[workTypeDefName] = result;
+            return result;
         }
     }
 }

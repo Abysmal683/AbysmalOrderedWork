@@ -546,6 +546,10 @@ namespace AbysmalOrderedWork.Tests
                 TestAutoImportSelectedOnlyPickerWiring);
             Run("WorkType tab merges clothing tag buttons into color rows behind the include checkbox",
                 TestWorkTypeTabClothingRowIntegration);
+            Run("WorkType clothing section draws the shared include toggle before actions and keeps the row gate",
+                TestWorkTypeClothingIncludeToggleAndPerRowGateGuard);
+            Run("WorkType tab cache fingerprint and key invalidate on every input source",
+                TestWorkTypeTabCacheKeyRules);
             Run("WorkType clothing clear-all rules track assignments, arming and timeout",
                 TestWorkTypeClothingClearAllRules);
             Run("WorkType clothing cleanup and clear-all wiring keep template-only behavior",
@@ -2077,6 +2081,132 @@ namespace AbysmalOrderedWork.Tests
             }
             Assert(clothing.IndexOf("AutoImportNotice", StringComparison.Ordinal) < 0,
                 "WorkType clothing integration removed the obsolete separate-list advance notice label");
+        }
+
+        private static long BuildWorkTypeTabTestSignature(bool include,
+            IEnumerable<string> pins, IEnumerable<WorkTypeClothingTag> tags, float colorR)
+        {
+            WorkTypeTabFingerprintBuilder builder = default;
+            builder.Reset();
+            builder.Add(include);
+            builder.AddStrings(pins);
+            builder.AddTags(tags);
+            builder.AddColor("Doctor", colorR, 0.2f, 0.3f);
+            return builder.Value;
+        }
+
+        private static void TestWorkTypeTabCacheKeyRules()
+        {
+            WorkTypeClothingTag[] tags =
+            {
+                new WorkTypeClothingTag("Doctor", "Formal"),
+                new WorkTypeClothingTag("Cook", "Casual")
+            };
+            string[] pins = { "Patient", "Firefighter" };
+            long baseline = BuildWorkTypeTabTestSignature(true, pins, tags, 0.1f);
+            Assert(baseline == BuildWorkTypeTabTestSignature(true,
+                    new[] { "Patient", "Firefighter" },
+                    new[]
+                    {
+                        new WorkTypeClothingTag("Doctor", "Formal"),
+                        new WorkTypeClothingTag("Cook", "Casual")
+                    }, 0.1f),
+                "identical WorkType tab inputs keep the same fingerprint");
+            Assert(baseline != BuildWorkTypeTabTestSignature(false, pins, tags, 0.1f),
+                "include-WorkType toggle changes the fingerprint");
+            Assert(baseline != BuildWorkTypeTabTestSignature(true,
+                    new[] { "Firefighter", "Patient" }, tags, 0.1f),
+                "recommendation pin order changes the fingerprint");
+            Assert(baseline != BuildWorkTypeTabTestSignature(true, pins,
+                    new[]
+                    {
+                        new WorkTypeClothingTag("Cook", "Casual"),
+                        new WorkTypeClothingTag("Doctor", "Formal")
+                    }, 0.1f),
+                "clothing template order changes the fingerprint");
+            Assert(baseline != BuildWorkTypeTabTestSignature(true, pins,
+                    new[]
+                    {
+                        new WorkTypeClothingTag("Doctor", "Other"),
+                        new WorkTypeClothingTag("Cook", "Casual")
+                    }, 0.1f),
+                "clothing template tag changes the fingerprint");
+            Assert(baseline != BuildWorkTypeTabTestSignature(true, pins, tags, 0.2f),
+                "WorkType color override changes the fingerprint");
+
+            WorkTypeTabFingerprintBuilder emptyA = default;
+            emptyA.Reset();
+            emptyA.AddStrings(null);
+            WorkTypeTabFingerprintBuilder emptyB = default;
+            emptyB.Reset();
+            emptyB.AddStrings(new List<string>());
+            Assert(emptyA.Value == emptyB.Value,
+                "null and empty string sequences share the same fingerprint");
+
+            WorkTypeTabCacheKey key = new WorkTypeTabCacheKey(
+                "default", 3, baseline, 7, "English");
+            Assert(key.Equals(new WorkTypeTabCacheKey(
+                    "default", 3, baseline, 7, "English")),
+                "identical cache keys compare equal");
+            AssertEqual(key.GetHashCode(), new WorkTypeTabCacheKey(
+                "default", 3, baseline, 7, "English").GetHashCode());
+            Assert(!key.Equals(new WorkTypeTabCacheKey(
+                    "other", 3, baseline, 7, "English")),
+                "profile name changes the cache key");
+            Assert(!key.Equals(new WorkTypeTabCacheKey(
+                    "default", 4, baseline, 7, "English")),
+                "profile revision changes the cache key");
+            Assert(!key.Equals(new WorkTypeTabCacheKey(
+                    "default", 3, baseline + 1, 7, "English")),
+                "settings signature changes the cache key");
+            Assert(!key.Equals(new WorkTypeTabCacheKey(
+                    "default", 3, baseline, 8, "English")),
+                "global tag revision changes the cache key");
+            Assert(!key.Equals(new WorkTypeTabCacheKey(
+                    "default", 3, baseline, 7, "Spanish")),
+                "language changes the cache key");
+            AssertEqual("", new WorkTypeTabCacheKey(null, 0, 0, 0, null).Profile);
+            AssertEqual("", new WorkTypeTabCacheKey(null, 0, 0, 0, null).Language);
+        }
+
+        private static void TestWorkTypeClothingIncludeToggleAndPerRowGateGuard()
+        {
+            string root = FindRepoRoot();
+            string clothing = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "AbysmalOrderedWorkMod.WorkTypeClothing.cs"));
+            string panel = File.ReadAllText(Path.Combine(root, "Source", "Mod", "Panels",
+                "WorkOrderRulesPanel.cs"));
+
+            int drawStart = clothing.IndexOf(
+                "internal void DrawWorkTypeClothingCompatibility", StringComparison.Ordinal);
+            int actionRow = clothing.IndexOf(
+                "PresetDialogMetrics.ActionRowHeight", drawStart, StringComparison.Ordinal);
+            Assert(drawStart >= 0 && actionRow > drawStart,
+                "WorkType clothing compatibility method has an action row");
+            string beforeAction = clothing.Substring(drawStart, actionRow - drawStart);
+            foreach (string marker in new[]
+            {
+                "UiCheckboxRow.Draw",
+                "Settings.autoImportTagsIncludeWorkTypes",
+                "clothingCache.IncludeLabel",
+                "clothingCache.IncludeTip"
+            })
+            {
+                Assert(beforeAction.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "WorkType clothing section draws the shared include checkbox before the action row: " + marker);
+            }
+            Assert(beforeAction.IndexOf("autoImportTagsMode", StringComparison.Ordinal) < 0,
+                "WorkType clothing include checkbox stays visible independent of the auto-import mode");
+            Assert(clothing.IndexOf("AbysmalOrderedWork.Config.AutoImport.IncludeWorkTypeTags",
+                        StringComparison.Ordinal) >= 0
+                    && clothing.IndexOf("AbysmalOrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip",
+                        StringComparison.Ordinal) >= 0,
+                "WorkType clothing checkbox reuses the existing include label and tip keys");
+
+            Assert(panel.IndexOf("Settings.autoImportTagsIncludeWorkTypes", StringComparison.Ordinal) >= 0,
+                "WorkType row tag buttons still read the shared include setting");
+            Assert(panel.IndexOf("if (showClothingTags)", StringComparison.Ordinal) >= 0,
+                "showClothingTags still gates the per-row clothing tag button");
         }
 
         private static void TestWorkTypeClothingClearAllRules()

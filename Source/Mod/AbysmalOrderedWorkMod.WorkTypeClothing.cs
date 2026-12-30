@@ -16,19 +16,84 @@ namespace AbysmalOrderedWork
         private readonly WorkTypeClothingClearConfirmState clearAllWorkTypeTagsConfirm =
             new WorkTypeClothingClearConfirmState();
 
+        private sealed class ClothingSectionCache
+        {
+            public string Info = "";
+            public string IncludeLabel = "";
+            public string IncludeTip = "";
+            public bool HasAssignments;
+            public string ApplyLabel = "";
+            public string ApplyTipOn = "";
+            public string ApplyTipOff = "";
+            public float ApplyWidth;
+            public string ClearLabel = "";
+            public string ClearConfirmLabel = "";
+            public string ClearTipNone = "";
+            public string ClearTipConfirm = "";
+            public string ClearTipNormal = "";
+            public float ClearWidth;
+            public float ClearConfirmWidth;
+        }
+
+        private WorkTypeTabCacheKey? clothingCacheKey;
+        private ClothingSectionCache clothingCache = new ClothingSectionCache();
+
+        private void EnsureClothingCache(WorkTypeTabCacheKey key)
+        {
+            if (clothingCacheKey != null && clothingCacheKey.Equals(key))
+            {
+                return;
+            }
+            clothingCacheKey = key;
+            ClothingSectionCache next = new ClothingSectionCache
+            {
+                Info = ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Info",
+                    "Global template: assigns at most one clothing tag per WorkType. Enable Include tags assigned to WorkTypes below to show each WorkType row's tag button beside the color swatch. New saves use Tags auto-import Lista (with the include option) or Todo; use Apply to current save to write the template to an open save."),
+                IncludeLabel = ConfigText("AbysmalOrderedWork.Config.AutoImport.IncludeWorkTypeTags",
+                    "Include tags assigned to WorkTypes"),
+                IncludeTip = ConfigText("AbysmalOrderedWork.Config.AutoImport.IncludeWorkTypeTagsTip",
+                    "On: each WorkType row shows its clothing tag button. Under Lista, also import the exact global tags referenced by the WorkType clothing template and seed their assignments on a new save."),
+                HasAssignments = WorkTypeClothingTagRules.HasAssignments(
+                    GetWorkTypeClothingTemplate()),
+                ApplyLabel = ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Apply",
+                    "Apply to current save"),
+                ApplyTipOn = ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ApplyTip",
+                    "Apply the template once to the open save: copy referenced global tags when needed and set or replace the covered WorkType assignments. Non-template WorkTypes stay untouched."),
+                ApplyTipOff = ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ApplyDisabledTip",
+                    "Load an active save to apply the template to the current game."),
+                ClearLabel = ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAll",
+                    "Clear all WorkType tags"),
+                ClearConfirmLabel = ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirm",
+                    "Confirm clear all tags"),
+                ClearTipNone = ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllDisabledTip",
+                    "No WorkType has a clothing tag assigned in the global template."),
+                ClearTipConfirm = ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirmTip",
+                    "Click again within 5 seconds to clear every WorkType clothing tag assignment from the global template."),
+                ClearTipNormal = ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllTip",
+                    "Clear every WorkType clothing tag assignment from the global template. Global tag files and existing saves are not changed; use Apply to current save to change an open save. Requires confirmation.")
+            };
+            next.ApplyWidth = UiPresetDialog.MeasureActionButtonWidth(next.ApplyLabel, 120f, 200f);
+            next.ClearWidth = UiPresetDialog.MeasureActionButtonWidth(next.ClearLabel, 140f, 220f);
+            next.ClearConfirmWidth = UiPresetDialog.MeasureActionButtonWidth(next.ClearConfirmLabel, 140f, 220f);
+            clothingCache = next;
+        }
+
         internal void DrawWorkTypeClothingCompatibility(Listing_Standard list)
         {
-            list.Label(ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Info",
-                "Global template: assigns at most one clothing tag per WorkType. While Include tags assigned to WorkTypes is on, each WorkType row shows its tag button beside the color swatch. New saves use Tags auto-import Lista (with the include option) or Todo; use Apply to current save to write the template to an open save."));
+            EnsureClothingCache(BuildWorkTypeTabCacheKey(activeProfileName));
+            list.Label(clothingCache.Info);
+            bool includeWorkTypeTags = Settings.autoImportTagsIncludeWorkTypes;
+            UiCheckboxRow.Draw(list,
+                clothingCache.IncludeLabel,
+                ref includeWorkTypeTags, false,
+                clothingCache.IncludeTip);
+            Settings.autoImportTagsIncludeWorkTypes = includeWorkTypeTags;
             bool canApply = Current.Game != null
                 && EquipmentSetStore.UsingLocalEquipmentConfig;
             string applyTip = canApply
-                ? ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ApplyTip",
-                    "Apply the template once to the open save: copy referenced global tags when needed and set or replace the covered WorkType assignments. Non-template WorkTypes stay untouched.")
-                : ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ApplyDisabledTip",
-                    "Load an active save to apply the template to the current game.");
-            bool hasAssignments = WorkTypeClothingTagRules.HasAssignments(
-                GetWorkTypeClothingTemplate());
+                ? clothingCache.ApplyTipOn
+                : clothingCache.ApplyTipOff;
+            bool hasAssignments = clothingCache.HasAssignments;
             float now = Time.realtimeSinceStartup;
             if (!hasAssignments)
             {
@@ -36,25 +101,18 @@ namespace AbysmalOrderedWork
             }
             bool clearArmed = hasAssignments && clearAllWorkTypeTagsConfirm.IsArmed(now);
             string clearLabel = clearArmed
-                ? ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirm",
-                    "Confirm clear all tags")
-                : ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAll",
-                    "Clear all WorkType tags");
+                ? clothingCache.ClearConfirmLabel
+                : clothingCache.ClearLabel;
             string clearTip = !hasAssignments
-                ? ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllDisabledTip",
-                    "No WorkType has a clothing tag assigned in the global template.")
+                ? clothingCache.ClearTipNone
                 : clearArmed
-                    ? ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllConfirmTip",
-                        "Click again within 5 seconds to clear every WorkType clothing tag assignment from the global template.")
-                    : ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.ClearAllTip",
-                        "Clear every WorkType clothing tag assignment from the global template. Global tag files and existing saves are not changed; use Apply to current save to change an open save. Requires confirmation.");
-            string applyLabel = ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothing.Apply",
-                "Apply to current save");
-            PresetDialogButton applyButton = UiPresetDialog.Button(applyLabel, applyTip,
-                canApply, null, UiPresetDialog.MeasureActionButtonWidth(applyLabel, 120f, 200f));
+                    ? clothingCache.ClearTipConfirm
+                    : clothingCache.ClearTipNormal;
+            PresetDialogButton applyButton = UiPresetDialog.Button(clothingCache.ApplyLabel, applyTip,
+                canApply, null, clothingCache.ApplyWidth);
             PresetDialogButton clearButton = UiPresetDialog.Button(clearLabel, clearTip,
                 hasAssignments, clearArmed ? UiColors.ConfirmDanger : (Color?)null,
-                UiPresetDialog.MeasureActionButtonWidth(clearLabel, 140f, 220f));
+                clearArmed ? clothingCache.ClearConfirmWidth : clothingCache.ClearWidth);
             Rect actionRow = list.GetRect(PresetDialogMetrics.ActionRowHeight);
             int action = UiPresetDialog.DrawActionRow(actionRow,
                 new[] { applyButton, clearButton });
