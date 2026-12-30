@@ -510,6 +510,10 @@ namespace AbysmalOrderedWork.Tests
                 TestSettingsTabMapping);
             Run("Focus planning setting defaults on and resolves the master gate",
                 TestFocusPlanningSettingGate);
+            Run("Main tab visibility defaults off resolve independently and stay null safe",
+                TestMainTabVisibilityRules);
+            Run("Main tab visibility patches settings UI and localization source guards",
+                TestMainTabVisibilitySourceGuards);
             Run("Settings tab scroll state isolates offsets and measured heights",
                 TestSettingsTabScrollState);
             Run("Auto-import rules resolve None, List union with extras and All",
@@ -13807,6 +13811,191 @@ namespace AbysmalOrderedWork.Tests
                 "Enabled settings keep focus planning on");
             Assert(!HourFocusStack.ResolveFocusPlanningEnabled(false),
                 "Disabled settings turn focus planning off");
+        }
+
+        private static void TestMainTabVisibilityRules()
+        {
+            Assert(!MainTabVisibilityRules.DefaultHideWorkTab, "Hide Work defaults off");
+            Assert(!MainTabVisibilityRules.DefaultHideScheduleTab, "Hide Schedule defaults off");
+            AssertEqual("Work", MainTabVisibilityRules.WorkDefName);
+            AssertEqual("Schedule", MainTabVisibilityRules.ScheduleDefName);
+
+            Assert(!MainTabVisibilityRules.ResolveHideWorkTab(null), "Missing Hide Work resolves off");
+            Assert(!MainTabVisibilityRules.ResolveHideWorkTab(false), "False Hide Work stays off");
+            Assert(MainTabVisibilityRules.ResolveHideWorkTab(true), "True Hide Work stays on");
+            Assert(!MainTabVisibilityRules.ResolveHideScheduleTab(null), "Missing Hide Schedule resolves off");
+            Assert(!MainTabVisibilityRules.ResolveHideScheduleTab(false), "False Hide Schedule stays off");
+            Assert(MainTabVisibilityRules.ResolveHideScheduleTab(true), "True Hide Schedule stays on");
+
+            Assert(MainTabVisibilityRules.IsHidableTab("Work"), "Work is hidable");
+            Assert(MainTabVisibilityRules.IsHidableTab("Schedule"), "Schedule is hidable");
+            Assert(!MainTabVisibilityRules.IsHidableTab("WorkControl"), "WorkControl is never hidable");
+            Assert(!MainTabVisibilityRules.IsHidableTab("work"), "defName match is exact ordinal");
+            Assert(!MainTabVisibilityRules.IsHidableTab(""), "Empty defName is not hidable");
+            Assert(!MainTabVisibilityRules.IsHidableTab(null), "Null defName is not hidable");
+            Assert(!MainTabVisibilityRules.IsHidableTab("Assign"), "Unrelated tab is not hidable");
+
+            Assert(!MainTabVisibilityRules.IsHidden("Work", false, false), "Default leaves Work visible");
+            Assert(!MainTabVisibilityRules.IsHidden("Schedule", false, false), "Default leaves Schedule visible");
+            Assert(MainTabVisibilityRules.IsHidden("Work", true, false), "Hide Work hides only Work");
+            Assert(!MainTabVisibilityRules.IsHidden("Schedule", true, false), "Hide Work leaves Schedule visible");
+            Assert(!MainTabVisibilityRules.IsHidden("Work", false, true), "Hide Schedule leaves Work visible");
+            Assert(MainTabVisibilityRules.IsHidden("Schedule", false, true), "Hide Schedule hides only Schedule");
+            Assert(MainTabVisibilityRules.IsHidden("Work", true, true)
+                    && MainTabVisibilityRules.IsHidden("Schedule", true, true),
+                "Both switches hide both vanilla tabs");
+            Assert(!MainTabVisibilityRules.IsHidden("WorkControl", true, true), "WorkControl is never hidden");
+            Assert(!MainTabVisibilityRules.IsHidden(null, true, true), "Null def is safe when both on");
+            Assert(!MainTabVisibilityRules.IsHidden("", true, true), "Empty def is safe when both on");
+            Assert(!MainTabVisibilityRules.IsHidden("Assign", true, true), "Other main tabs stay untouched");
+            Assert(!MainTabVisibilityRules.IsHidden("Work", false, false), "Turning off restores visibility");
+        }
+
+        private static void TestMainTabVisibilitySourceGuards()
+        {
+            string root = FindRepoRoot();
+            string rulesPath = Path.Combine(root, "Source", "AbysmalOrderedWork.Core", "MainTabVisibilityRules.cs");
+            string patchPath = Path.Combine(root, "Source", "Harmony", "MainTabVisibilityPatch.cs");
+            string servicePath = Path.Combine(root, "Source", "Services", "MainTabVisibilityService.cs");
+            Assert(File.Exists(rulesPath), "MainTabVisibilityRules.cs exists");
+            Assert(File.Exists(patchPath), "MainTabVisibilityPatch.cs exists");
+            Assert(File.Exists(servicePath), "MainTabVisibilityService.cs exists");
+
+            string rules = File.ReadAllText(rulesPath);
+            Assert(rules.IndexOf("namespace AbysmalOrderedWork.Core", StringComparison.Ordinal) >= 0
+                    && rules.IndexOf("using Verse", StringComparison.Ordinal) < 0
+                    && rules.IndexOf("using RimWorld", StringComparison.Ordinal) < 0
+                    && rules.IndexOf("System.IO", StringComparison.Ordinal) < 0,
+                "MainTabVisibilityRules is pure Core without RimWorld/IO dependencies");
+            Assert(rules.IndexOf("WorkControl", StringComparison.Ordinal) < 0,
+                "MainTabVisibilityRules never targets WorkControl");
+
+            string settings = File.ReadAllText(Path.Combine(root, "Source", "Config",
+                "AbysmalOrderedWorkSettings.cs"));
+            foreach (string marker in new[]
+            {
+                "public const bool DefaultHideWorkTab = MainTabVisibilityRules.DefaultHideWorkTab;",
+                "public const bool DefaultHideScheduleTab = MainTabVisibilityRules.DefaultHideScheduleTab;",
+                "public bool hideWorkTab = DefaultHideWorkTab;",
+                "public bool hideScheduleTab = DefaultHideScheduleTab;",
+                "Scribe_Values.Look(ref hideWorkTab, \"hideWorkTab\", DefaultHideWorkTab);",
+                "Scribe_Values.Look(ref hideScheduleTab, \"hideScheduleTab\", DefaultHideScheduleTab);",
+                "public static bool HideWorkTab",
+                "public static bool HideScheduleTab",
+                "hideWorkTab = DefaultHideWorkTab;",
+                "hideScheduleTab = DefaultHideScheduleTab;"
+            })
+            {
+                Assert(settings.IndexOf(marker, StringComparison.Ordinal) >= 0,
+                    "Settings hide-tab marker exists: " + marker);
+            }
+            foreach (string existingKey in new[]
+            {
+                "\"focusPlanningEnabled\"", "\"zoneSystemEnabled\"", "\"safeZoneModuleEnabled\"",
+                "\"autoRecommendNewColony\"", "\"keepDestroyedPawnOrders\""
+            })
+            {
+                Assert(settings.IndexOf(existingKey, StringComparison.Ordinal) >= 0,
+                    "Existing settings key preserved: " + existingKey);
+            }
+
+            string patch = File.ReadAllText(patchPath);
+            Assert(patch.IndexOf("[HarmonyPatch(typeof(MainButtonWorker), nameof(MainButtonWorker.Visible), MethodType.Getter)]", StringComparison.Ordinal) >= 0,
+                "Patch postfix targets MainButtonWorker.Visible getter");
+            Assert(patch.IndexOf("ref bool __result", StringComparison.Ordinal) >= 0,
+                "Visible patch postfix rewrites __result");
+            Assert(patch.IndexOf("[HarmonyPatch(typeof(MainButtonWorker), nameof(MainButtonWorker.InterfaceTryActivate))]", StringComparison.Ordinal) >= 0,
+                "Patch prefix targets MainButtonWorker.InterfaceTryActivate");
+            Assert(patch.IndexOf("MainTabVisibilityRules.IsHidden", StringComparison.Ordinal) >= 0,
+                "Patches use the pure visibility rule");
+            Assert(patch.IndexOf("AbysmalOrderedWorkSettings.HideWorkTab", StringComparison.Ordinal) >= 0
+                    && patch.IndexOf("AbysmalOrderedWorkSettings.HideScheduleTab", StringComparison.Ordinal) >= 0,
+                "Patches read both persisted switches");
+            foreach (string forbidden in new[] { "Log.", "System.IO", "File.", "DefDatabase", "buttonVisible =" })
+            {
+                Assert(patch.IndexOf(forbidden, StringComparison.Ordinal) < 0,
+                    "Patch body avoids " + forbidden);
+            }
+
+            string service = File.ReadAllText(servicePath);
+            Assert(service.IndexOf("DefDatabase<MainButtonDef>.GetNamedSilentFail", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("root.OpenTab != def", StringComparison.Ordinal) >= 0
+                    && service.IndexOf("ToggleTab(def, false)", StringComparison.Ordinal) >= 0,
+                "Transition service closes only the currently open hidden tab via silent def lookup");
+            Assert(service.IndexOf("Log.", StringComparison.Ordinal) < 0
+                    && service.IndexOf("System.IO", StringComparison.Ordinal) < 0,
+                "Transition service has no logging or disk access");
+
+            string mod = File.ReadAllText(Path.Combine(root, "Source", "AbysmalOrderedWorkMod.cs"));
+            Assert(mod.IndexOf("Settings.hideWorkTab = AbysmalOrderedWorkSettings.DefaultHideWorkTab;", StringComparison.Ordinal) >= 0
+                    && mod.IndexOf("Settings.hideScheduleTab = AbysmalOrderedWorkSettings.DefaultHideScheduleTab;", StringComparison.Ordinal) >= 0,
+                "Whole-mod reset restores both hide switches");
+
+            string rulesTab = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "AbysmalOrderedWorkMod.RulesTab.cs"));
+            int drawWorkTypeStart = rulesTab.IndexOf("private void DrawWorkTypeTab", StringComparison.Ordinal);
+            int hideWorkRow = rulesTab.IndexOf("AbysmalOrderedWork.Config.Rules.HideWorkTab",
+                drawWorkTypeStart, StringComparison.Ordinal);
+            int firstWorkTypeSection = rulesTab.IndexOf("SettingsTabs.WorkOrderSection",
+                drawWorkTypeStart, StringComparison.Ordinal);
+            Assert(drawWorkTypeStart >= 0 && hideWorkRow > drawWorkTypeStart
+                    && hideWorkRow < firstWorkTypeSection,
+                "Hide Work row is the first WorkType tab row before sections");
+            Assert(rulesTab.IndexOf("MainTabVisibilityService.OnHideWorkTabChanged",
+                    drawWorkTypeStart, StringComparison.Ordinal) > 0,
+                "WorkType tab notifies the transition service");
+
+            string settingsTabs = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "AbysmalOrderedWorkMod.SettingsTabs.cs"));
+            int schedulerStart = settingsTabs.IndexOf("private void DrawSchedulerFocusTab", StringComparison.Ordinal);
+            int focusRow = settingsTabs.IndexOf("AbysmalOrderedWork.Config.General.FocusPlanningEnabled",
+                schedulerStart, StringComparison.Ordinal);
+            int hideScheduleRow = settingsTabs.IndexOf("AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTab",
+                schedulerStart, StringComparison.Ordinal);
+            int firstSchedulerSection = settingsTabs.IndexOf("SettingsTabs.SchedulerFocusSection",
+                schedulerStart, StringComparison.Ordinal);
+            Assert(schedulerStart >= 0 && focusRow > schedulerStart && hideScheduleRow > focusRow
+                    && hideScheduleRow < firstSchedulerSection,
+                "Hide Schedule row follows the Focus planning master switch before sections");
+            Assert(settingsTabs.IndexOf("MainTabVisibilityService.OnHideScheduleTabChanged",
+                    schedulerStart, StringComparison.Ordinal) > 0,
+                "Scheduler tab notifies the transition service");
+
+            string top = File.ReadAllText(Path.Combine(root, "Source", "UI", "MainTab",
+                "WorkControlTop.cs"));
+            int gate = top.IndexOf("MainTabVisibilityRules.IsHidden(MainTabVisibilityRules.WorkDefName",
+                StringComparison.Ordinal);
+            int viewButton = top.IndexOf("Widgets.ButtonText(viewRect", StringComparison.Ordinal);
+            Assert(gate >= 0 && viewButton > gate,
+                "Work Control View: Numeric button is gated by Hide Work rule");
+
+            foreach (string sourceFile in Directory.GetFiles(Path.Combine(root, "Source"), "*.cs",
+                SearchOption.AllDirectories))
+            {
+                string text = File.ReadAllText(sourceFile);
+                Assert(text.IndexOf("buttonVisible", StringComparison.Ordinal) < 0,
+                    "Source never writes MainButtonDef.buttonVisible: " + Path.GetFileName(sourceFile));
+                Assert(text.IndexOf("DefDatabase<MainButtonDef>.Remove", StringComparison.Ordinal) < 0
+                        && text.IndexOf("MainButtonDef>.GetNamed(\"Work\"", StringComparison.Ordinal) < 0,
+                    "Source never deletes or replaces vanilla MainButtonDef defs: " + Path.GetFileName(sourceFile));
+            }
+
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string xml = File.ReadAllText(Path.Combine(root, "Languages", language, "Keyed",
+                    "AbysmalOrderedWork.Config.xml"));
+                foreach (string key in new[]
+                {
+                    "AbysmalOrderedWork.Config.Rules.HideWorkTab",
+                    "AbysmalOrderedWork.Config.Rules.HideWorkTabTip",
+                    "AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTab",
+                    "AbysmalOrderedWork.Config.SchedulerFocus.HideScheduleTabTip"
+                })
+                {
+                    Assert(xml.IndexOf("<" + key + ">", StringComparison.Ordinal) >= 0,
+                        language + " has " + key);
+                }
+            }
         }
 
         private static void TestSettingsTabScrollState()
