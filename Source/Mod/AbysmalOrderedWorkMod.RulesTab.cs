@@ -86,7 +86,7 @@ namespace AbysmalOrderedWork
                     ref Settings.prioritizeLowSkillPassion, false,
                     ConfigText("AbysmalOrderedWork.Config.Rules.PrioritizePassionTip", "When on, a low skill with Minor/Major passion can rank above a WorkType without a relevant skill. When off, only level and naturalPriority decide."));
                 list.Label(ConfigText("AbysmalOrderedWork.Config.Rules.PinsInfo",
-                    "Automatic recommendation pins (top = first). Drag to reorder:"));
+                    "Automatic recommendation pins (top = first). Drag to reorder, right-click to remove:"));
                 BeginReorderDragFrame();
                 int pinCount = Settings.recommendationPins.Count;
                 bool bodyMode = UiDragGhost.DestinationBodyEnabled;
@@ -116,11 +116,12 @@ namespace AbysmalOrderedWork
                     if (!dragging)
                     {
                         TooltipHandler.TipRegion(row, WorkTypeTooltip(id));
-                    }
-                    Rect pinRemove = new Rect(row.xMax - 22f, row.y + UiSpacing.Micro, 18f, 20f);
-                    if (Widgets.ButtonText(pinRemove, "x"))
-                    {
-                        removedPin = i;
+                        if (Event.current.type == EventType.MouseDown
+                            && Event.current.button == 1 && Mouse.IsOver(row))
+                        {
+                            removedPin = i;
+                            Event.current.Use();
+                        }
                     }
                     HandleReorderRowInput(6, i, id, row);
                     if (!bodyMode && IsReorderDragging(6) && ReorderTargetIndex(6) == i)
@@ -149,7 +150,6 @@ namespace AbysmalOrderedWork
                         delegate(Rect card)
                         {
                             DrawReorderRowSurface(card, previewLabel, false, true);
-                            Widgets.Label(new Rect(card.xMax - 22f, card.y + UiSpacing.Micro, 18f, 20f), "x");
                         });
                 }
                 Rect pinButtonRect = list.GetRect(UiSpacing.ControlHeight);

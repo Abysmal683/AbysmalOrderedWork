@@ -2,12 +2,13 @@
 
 Last updated: **2026-12-30**
 Version: `0.3.0`
-Automated state: build **0/0**, tests **527/527**, localization **0/0**.
+Automated state: build **0/0**, tests **528/528**, localization **0/0**.
 
 This checklist is current scope only. Historical alpha-by-alpha checklists are archived at [archive/checklist-through-alpha338.md](docs/explanation/archive/checklist-through-alpha338.md).
 
 ## Automated verification
 
+- [x] Recommendation pins remove by right-click (2026-12-30; suite 527→528, build 0/0, localization 0/0): Config Mod → WorkType → Recommendation pins rows no longer draw the per-row `x` remove button (row or drag ghost); right-clicking a pin row removes it via `Event.current.type == EventType.MouseDown`, `button == 1`, `Mouse.IsOver(row)`, `Event.current.Use()`, ignored while dragging, without starting a drag; drag reorder, gap/target visuals and `Settings.recommendationPins` order are unchanged; `PinsInfo` hint copy updated in EN/ES/ES-LatAm; `TestRecommendationPinsRightClickGuard` observed RED then GREEN; docs updated.
 - [x] Defs technical rename completion bugfix (2026-12-30; suite 526→527, build 0/0, localization 0/0): migrated all 25 pre-rename tokens in `Defs/MainButtonDefs/WorkControl.xml` (`tabWindowClass` `AbysmalOrderedWork.UI.MainTabWindow_WorkControl`) and `Defs/JobDefs/EquipmentJobs.xml` (12 defNames `AbysmalOrderedWork_*` + 12 drivers `AbysmalOrderedWork.Jobs.JobDriver_*`) to match Source constants/types, preserving UTF-8/LF; audited full `Defs/**` (no other mismatches); `TestDefsTechnicalRenameGuard` scans `Defs/**/*.xml` for `(?<!Abysmal)OrderedWork` and pins exact job defNames/drivers/WorkControl `tabWindowClass`, observed RED then GREEN 526→527; `pwsh -NoProfile scripts/verify.ps1` exit 0.
 - [x] Hide Work / Schedule main tabs (2026-12-30; suite 524→526, build 0/0, localization 0/0; runtime in-game check pending): optional persisted `hideWorkTab`/`hideScheduleTab` switches default OFF in Config Mod → WorkType (first row `Hide Work main tab`) and Scheduler (top-level `Hide Schedule main tab` after the Focus planning switch); pure Core `MainTabVisibilityRules`; Harmony postfix on `MainButtonWorker.Visible` getter + prefix on `MainButtonWorker.InterfaceTryActivate` (per-tab silent hotkey suppression, no def/field/window mutation, no per-frame logs/disk/def lookups, `ToggleTab` untouched); open hidden tab closed on switch ON; Work Control `View: Numeric` hidden while Hide Work is ON; global config snapshot carries both keys; EN/ES/ES-LatAm parity; tests `TestMainTabVisibilityRules` and `TestMainTabVisibilitySourceGuards` observed RED then GREEN 524→526.
 - [x] Missing `AbysmalOrderedWork.Config.Common.Cancel` localization fix (2026-12-29; localization writer's work; suite 524/524, build 0/0, localization 0/0): restored the missing key at Config Mod → WorkTypes → Split → edit existing split → Cancel in EN/ES/ES-LatAm; localization verification now scans `ConfigText(...)`/local `T(...)` references so missing keys are detected.
@@ -118,6 +119,8 @@ This checklist is current scope only. Historical alpha-by-alpha checklists are a
 ## Runtime pending
 
 **User confirmation (2026-12-24):** the user confirmed runtime validation broadly for implemented features with no observed issues ("varios pendientes d validacion en este punto se consideraria validados. no e notado ningun problema de los que as listado. el de clothin equipment no lo habiamos ya evaluado? que esta cerrado, actualizalo y cierralo"). The detailed checkboxes and notes below are retained as reference-only history and are non-blocking; individual unrepeated manual steps were not instrumented or separately tested, so this records the user's broad acceptance rather than per-step proof. Cleanup runtime was already confirmed in-game by the user 2026-12-24 ("comprobado, esta funcional").
+
+- [ ] Recommendation pins right-click removal runtime (suite 528): in Config Mod → WorkType → Recommendation pins verify no per-row `x` remains on rows or the drag ghost, right-click a pin row removes only that pin while left-drag still reorders with the same gap/target visuals and persists `Settings.recommendationPins`, right-click outside rows or while dragging does not remove or start a drag, works with one or many pins, and the section hint mentions right-click removal in EN/ES/ES-LatAm.
 
 ### Abysmal Framework slice 1 T5 runtime validation (owner-reported pass 2026-12-28; general pass, not itemized per entries 1-5)
 

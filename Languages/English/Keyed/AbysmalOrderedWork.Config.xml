@@ -33,7 +33,7 @@
   <AbysmalOrderedWork.Config.Rules.PinsSection>Recommendation pins</AbysmalOrderedWork.Config.Rules.PinsSection>
   <AbysmalOrderedWork.Config.Rules.PrioritizePassion>Prioritize low-level passion over work without skill</AbysmalOrderedWork.Config.Rules.PrioritizePassion>
   <AbysmalOrderedWork.Config.Rules.PrioritizePassionTip>When on, a low skill with Minor/Major passion can rank above a WorkType without a relevant skill. When off, only level and naturalPriority decide.</AbysmalOrderedWork.Config.Rules.PrioritizePassionTip>
-  <AbysmalOrderedWork.Config.Rules.PinsInfo>Automatic recommendation pins (top = first). Drag to reorder:</AbysmalOrderedWork.Config.Rules.PinsInfo>
+  <AbysmalOrderedWork.Config.Rules.PinsInfo>Automatic recommendation pins (top = first). Drag to reorder, right-click to remove:</AbysmalOrderedWork.Config.Rules.PinsInfo>
   <AbysmalOrderedWork.Config.Rules.AddPin>Add recommendation pin</AbysmalOrderedWork.Config.Rules.AddPin>
   <AbysmalOrderedWork.Config.Rules.AddPinTitle>Add recommendation pin</AbysmalOrderedWork.Config.Rules.AddPinTitle>
   <AbysmalOrderedWork.Config.Rules.DefaultPinsTip>Default pins: Patient, PatientBedRest, Firefighter. Pins are global and applied in this order before scoring.</AbysmalOrderedWork.Config.Rules.DefaultPinsTip>

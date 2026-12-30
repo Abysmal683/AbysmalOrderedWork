@@ -9,7 +9,7 @@ status: stale
 
 # Build verification
 
-Last reviewed: **2026-12-30**. Version: **0.3.0** (first functional release version, alpha suffix dropped). Current suite: **527/527** (Hide Work/Schedule main-tab switches added 2 focused tests, 524→526; Defs technical-rename completion bugfix added 1 focused test, 526→527), build 0 warnings/0 errors, localization 0/0.
+Last reviewed: **2026-12-30**. Version: **0.3.0** (first functional release version, alpha suffix dropped). Current suite: **528/528** (Hide Work/Schedule main-tab switches added 2 focused tests, 524→526; Defs technical-rename completion bugfix added 1 focused test, 526→527; recommendation pins right-click removal added 1 focused test, 527→528), build 0 warnings/0 errors, localization 0/0.
 
 ## `scripts/verify.ps1`
 

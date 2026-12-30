@@ -631,6 +631,8 @@ namespace AbysmalOrderedWork.Tests
             Run("Missing def execution and def rule source guards", TestMissingDefExecutionSourceGuards);
             Run("Color swatches open the picker on both buttons with no right-click reset copy",
                 TestColorSwatchRightClickGuard);
+            Run("Recommendation pins rows remove by right-click and keep drag reorder",
+                TestRecommendationPinsRightClickGuard);
             Run("Pawn Equipment cells tint covered cells by worn quality without green fill",
                 TestPawnCellQualityBackground);
             Run("Panel size rules resolve 10 large or 5 compact rows and clamp to screen bounds",
@@ -15719,6 +15721,67 @@ namespace AbysmalOrderedWork.Tests
                             && value.IndexOf("clic derecho", StringComparison.OrdinalIgnoreCase) < 0,
                         "localization " + language + " " + key + " no longer mentions right-click reset");
                 }
+            }
+        }
+
+        private static void TestRecommendationPinsRightClickGuard()
+        {
+            string root = FindRepoRoot();
+            string rulesTab = File.ReadAllText(Path.Combine(root, "Source", "Mod",
+                "AbysmalOrderedWorkMod.RulesTab.cs"));
+            string pins = Between(rulesTab, "SettingsTabs.RecommendationPinsSection",
+                "SettingsTabs.RecommendationWeightsSection");
+            Assert(pins.IndexOf("pinRemove", StringComparison.Ordinal) < 0,
+                "Recommendation pins rows no longer reserve or draw an x remove button");
+            string pinRows = Between(pins, "for (int i = 0; i < pinCount; i++)",
+                "Rect pinButtonRect");
+            Assert(pinRows.IndexOf("Widgets.ButtonText", StringComparison.Ordinal) < 0,
+                "Recommendation pins rows no longer use a per-row button");
+            Assert(pins.IndexOf("\"x\"", StringComparison.Ordinal) < 0,
+                "Recommendation pins no longer draw an x on rows or the drag ghost");
+            Assert(pins.IndexOf("Event.current.type == EventType.MouseDown", StringComparison.Ordinal) >= 0,
+                "right-click pin removal listens for MouseDown");
+            Assert(pins.IndexOf("Event.current.button == 1", StringComparison.Ordinal) >= 0,
+                "right-click pin removal uses button 1");
+            Assert(pins.IndexOf("Mouse.IsOver(row)", StringComparison.Ordinal) >= 0,
+                "right-click pin removal is limited to the row under the pointer");
+            Assert(pins.IndexOf("Event.current.Use();", StringComparison.Ordinal) >= 0,
+                "right-click pin removal consumes the event");
+            foreach (string dragMarker in new[]
+            {
+                "BeginReorderDragFrame()",
+                "ReorderSourceIndex(6)",
+                "ReorderGapIndex(6, bodyMode)",
+                "IsReorderDragging(6)",
+                "HandleReorderRowInput(6, i, id, row)",
+                "EndReorderRows(6, Settings.recommendationPins.Count, MoveRecommendationPin)"
+            })
+            {
+                Assert(pins.IndexOf(dragMarker, StringComparison.Ordinal) >= 0,
+                    "Recommendation pins keeps drag reorder helper " + dragMarker);
+            }
+            Assert(rulesTab.IndexOf(
+                    "Automatic recommendation pins (top = first). Drag to reorder, right-click to remove:",
+                    StringComparison.Ordinal) >= 0,
+                "pins hint fallback documents right-click removal");
+
+            foreach (string language in new[] { "English", "Spanish", "SpanishLatin" })
+            {
+                string loc = File.ReadAllText(Path.Combine(root, "Languages", language,
+                    "Keyed", "AbysmalOrderedWork.Config.xml"));
+                int start = loc.IndexOf("<AbysmalOrderedWork.Config.Rules.PinsInfo>",
+                    StringComparison.Ordinal);
+                Assert(start >= 0, "localization " + language + " defines PinsInfo");
+                int end = loc.IndexOf("</AbysmalOrderedWork.Config.Rules.PinsInfo>", start,
+                    StringComparison.Ordinal);
+                Assert(end > start, "localization " + language + " closes PinsInfo");
+                string value = loc.Substring(start, end - start);
+                string marker = language == "English" ? "right-click" : "clic derecho";
+                Assert(value.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0,
+                    "localization " + language + " PinsInfo mentions right-click removal");
+                Assert(value.IndexOf("reorder", StringComparison.OrdinalIgnoreCase) >= 0
+                        || value.IndexOf("reordenar", StringComparison.OrdinalIgnoreCase) >= 0,
+                    "localization " + language + " PinsInfo keeps drag-reorder wording");
             }
         }
 

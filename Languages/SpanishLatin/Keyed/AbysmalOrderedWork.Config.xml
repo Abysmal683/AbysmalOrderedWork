@@ -33,7 +33,7 @@
   <AbysmalOrderedWork.Config.Rules.PinsSection>Fijados de recomendación</AbysmalOrderedWork.Config.Rules.PinsSection>
   <AbysmalOrderedWork.Config.Rules.PrioritizePassion>Priorizar pasión de nivel bajo sobre trabajo sin habilidad</AbysmalOrderedWork.Config.Rules.PrioritizePassion>
   <AbysmalOrderedWork.Config.Rules.PrioritizePassionTip>Activado: una habilidad baja con pasión menor o mayor puede quedar por encima de un tipo de trabajo sin habilidad relevante. Desactivado: solo deciden el nivel y la prioridad natural.</AbysmalOrderedWork.Config.Rules.PrioritizePassionTip>
-  <AbysmalOrderedWork.Config.Rules.PinsInfo>Fijados automáticos de recomendación (arriba = primero). Arrastra para reordenar:</AbysmalOrderedWork.Config.Rules.PinsInfo>
+  <AbysmalOrderedWork.Config.Rules.PinsInfo>Fijados automáticos de recomendación (arriba = primero). Arrastra para reordenar, clic derecho para quitar:</AbysmalOrderedWork.Config.Rules.PinsInfo>
   <AbysmalOrderedWork.Config.Rules.AddPin>Añadir fijado de recomendación</AbysmalOrderedWork.Config.Rules.AddPin>
   <AbysmalOrderedWork.Config.Rules.AddPinTitle>Añadir fijado de recomendación</AbysmalOrderedWork.Config.Rules.AddPinTitle>
   <AbysmalOrderedWork.Config.Rules.DefaultPinsTip>Fijados por defecto: Paciente, Paciente en cama, Bombero. Los fijados son globales y se aplican en este orden antes de puntuar.</AbysmalOrderedWork.Config.Rules.DefaultPinsTip>
