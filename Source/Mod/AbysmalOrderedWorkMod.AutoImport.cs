@@ -21,7 +21,6 @@ namespace AbysmalOrderedWork
         private int globalTagNamesLoadedAt = int.MinValue;
         private int globalTagNamesRevision;
         private int presetNamesLoadedAt = int.MinValue;
-        internal int GlobalTagNamesRevision { get { return globalTagNamesRevision; } }
         private int autoImportTagsSelectedIndex = -1;
         private int autoImportSchedulerSelectedIndex = -1;
         private int autoImportFocusSelectedIndex = -1;
@@ -42,7 +41,7 @@ namespace AbysmalOrderedWork
                 return cachedGlobalTagNames;
             }
             globalTagNamesLoadedAt = now;
-            List<string> loaded = DistinctExactNames(
+            List<string> loaded = AutoImportRules.NormalizeNames(
                 EquipmentSetStore.LoadLibraryAll().Select(set => set?.Name));
             if (!loaded.SequenceEqual(cachedGlobalTagNames, StringComparer.Ordinal))
             {
@@ -64,31 +63,12 @@ namespace AbysmalOrderedWork
             presetNamesLoadedAt = now;
             // Explicit global library list: in-game SchedulePresetStore.LoadAll returns
             // the save-local presets, while auto-import reads the fixed global library.
-            cachedSchedulerPresetNames = DistinctExactNames(
+            cachedSchedulerPresetNames = AutoImportRules.NormalizeNames(
                 SchedulePresetStore.LoadLibraryAll().Select(preset => preset?.Name));
             // Explicit global library list: in-game WorkFocusPresetStore.LoadAll returns
             // the save-local presets, while auto-import reads the fixed global library.
-            cachedFocusPresetNames = DistinctExactNames(
+            cachedFocusPresetNames = AutoImportRules.NormalizeNames(
                 WorkFocusPresetStore.LoadLibraryAll().Select(preset => preset?.Name));
-        }
-
-        private static List<string> DistinctExactNames(IEnumerable<string?>? names)
-        {
-            List<string> result = new List<string>();
-            if (names == null)
-            {
-                return result;
-            }
-            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (string? raw in names)
-            {
-                string name = (raw ?? "").Trim();
-                if (name.Length > 0 && seen.Add(name))
-                {
-                    result.Add(name);
-                }
-            }
-            return result;
         }
 
         private static void DrawAutoImportInfo(Listing_Standard list)

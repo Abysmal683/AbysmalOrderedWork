@@ -117,7 +117,7 @@ Find.WindowStack.Add(new Dialog_ColorWheelPicker(initial, palette, delegate(Colo
 - `WorkTypeTintRegistry` (`Source/UI/Layout/WorkTypeTintRegistry.cs`) resolves the five
   skill capacity stops from optional `AbysmalOrderedWorkSettings.skillTintColors` overrides and
   pure `AbysmalOrderedWork.Core.SkillTintRules`/`SkillTintPalette` defaults, exposes
-  `GetColor`/`GetDefaultColor`/`Evaluate`/`SetOverride`/`ClearOverride`/
+  `GetColor`/`Evaluate`/`SetOverride`/`ClearOverride`/
   `ClearAllOverrides`/`HasAnyOverride`/`Invalidate` and is read by
   `WorkTypeColorRules.ForValues` so Work Control, Work Panel, palette and Focus borders
   follow edits live.

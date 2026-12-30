@@ -22,11 +22,9 @@ namespace AbysmalOrderedWork.UI
         private EquipmentViewLayout? equipmentPawnCellLayout;
         private EquipmentCatalogSnapshot? equipmentPawnCellLayoutCatalog;
         private Vector2 equipmentCellsScroll;
-        private Vector2 equipmentWeaponsScroll;
         private Vector2 equipmentSummaryScroll;
         private Vector2 equipmentInventoryScroll;
         private readonly object cellsScrollOwner = new object();
-        private readonly object weaponsScrollOwner = new object();
         private readonly object summaryScrollOwner = new object();
         private readonly object inventoryScrollOwner = new object();
 
@@ -42,7 +40,6 @@ namespace AbysmalOrderedWork.UI
             equipmentPawnCellLayoutCatalog = null;
             equipmentCellsScroll = Vector2.zero;
             equipmentAddScroll = Vector2.zero;
-            equipmentWeaponsScroll = Vector2.zero;
             equipmentSummaryScroll = Vector2.zero;
             equipmentAddCandidates = null;
             equipmentAddCacheTick = -1;

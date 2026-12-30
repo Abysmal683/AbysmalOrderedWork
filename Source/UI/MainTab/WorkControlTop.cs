@@ -94,7 +94,7 @@ namespace AbysmalOrderedWork.UI
             {
                 if (Widgets.ButtonText(viewRect, AbysmalOrderedWork.Localization.AbysmalOrderedWorkText.T("AbysmalOrderedWork.WorkControl.ViewNumeric", "View: Numeric")))
                 {
-                    MainButtonDef workTab = DefDatabase<MainButtonDef>.GetNamedSilentFail("Work");
+                    MainButtonDef workTab = DefDatabase<MainButtonDef>.GetNamedSilentFail(MainTabVisibilityRules.WorkDefName);
                     if (workTab != null)
                     {
                         Find.MainTabsRoot.ToggleTab(workTab, true);

@@ -256,11 +256,6 @@ namespace AbysmalOrderedWork.UI
                 });
         }
 
-        internal static void DrawGhostSlot(Rect rect)
-        {
-            UiDragGhost.DrawSlot(rect);
-        }
-
         internal static void ApplyDrop(WorkTypeDef type, Pawn hoveredPawn, int dropIndex, List<Pawn> selected)
         {
             if (type == null)

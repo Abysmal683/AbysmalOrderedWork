@@ -189,8 +189,6 @@
   <AbysmalOrderedWork.Presets.SaveRowHint>Click to use this name; double-click or Overwrite to replace it.</AbysmalOrderedWork.Presets.SaveRowHint>
   <AbysmalOrderedWork.Presets.DeleteConfirmName>Delete '{0}'?</AbysmalOrderedWork.Presets.DeleteConfirmName>
   <AbysmalOrderedWork.Presets.Empty>No saved presets.</AbysmalOrderedWork.Presets.Empty>
-  <AbysmalOrderedWork.Profiles.Empty>No saved profiles.</AbysmalOrderedWork.Profiles.Empty>
-  <AbysmalOrderedWork.Profiles.Active>Active profile: {0}</AbysmalOrderedWork.Profiles.Active>
   <AbysmalOrderedWork.Schedule.BrushTip>Active schedule brush. Click or drag over a cell to paint this assignment.</AbysmalOrderedWork.Schedule.BrushTip>
   <AbysmalOrderedWork.Schedule.ClickPaint>Click to paint </AbysmalOrderedWork.Schedule.ClickPaint>
   <AbysmalOrderedWork.Schedule.NoAssignment>No assignment defs</AbysmalOrderedWork.Schedule.NoAssignment>
@@ -615,10 +613,6 @@
   <AbysmalOrderedWork.Equipment.Editor.AvailableFallback>Would be a fallback</AbysmalOrderedWork.Equipment.Editor.AvailableFallback>
   <AbysmalOrderedWork.Equipment.Editor.AvailableBlocked>Blocked by the current set</AbysmalOrderedWork.Equipment.Editor.AvailableBlocked>
   <AbysmalOrderedWork.Equipment.Editor.GroupDone>Already grouped by primary apparel.</AbysmalOrderedWork.Equipment.Editor.GroupDone>
-  <AbysmalOrderedWork.Equipment.Editor.WeaponTitle>Weapon / Tool</AbysmalOrderedWork.Equipment.Editor.WeaponTitle>
-  <AbysmalOrderedWork.Equipment.Editor.WeaponEmpty>No primary weapon or tool</AbysmalOrderedWork.Equipment.Editor.WeaponEmpty>
-  <AbysmalOrderedWork.Equipment.Editor.WeaponHint>Choose a primary equipment item.</AbysmalOrderedWork.Equipment.Editor.WeaponHint>
-  <AbysmalOrderedWork.Equipment.Editor.WeaponPrimary>Primary equipment</AbysmalOrderedWork.Equipment.Editor.WeaponPrimary>
   <AbysmalOrderedWork.Equipment.Editor.WeaponCandidates>Choose weapon / tool</AbysmalOrderedWork.Equipment.Editor.WeaponCandidates>
   <AbysmalOrderedWork.Equipment.Editor.WeaponSearchTip>Search weapons and tools.</AbysmalOrderedWork.Equipment.Editor.WeaponSearchTip>
   <AbysmalOrderedWork.Equipment.Editor.WeaponTooltipChoose>Click to choose this primary equipment.</AbysmalOrderedWork.Equipment.Editor.WeaponTooltipChoose>

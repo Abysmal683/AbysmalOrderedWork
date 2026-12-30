@@ -70,7 +70,7 @@ namespace AbysmalOrderedWork.Core
         /// Trims outer whitespace, drops null/empty names and removes exact
         /// duplicates while preserving first-seen order and case variants.
         /// </summary>
-        public static List<string> NormalizeNames(IEnumerable<string>? names)
+        public static List<string> NormalizeNames(IEnumerable<string?>? names)
         {
             List<string> result = new List<string>();
             if (names == null)
@@ -78,7 +78,7 @@ namespace AbysmalOrderedWork.Core
                 return result;
             }
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (string raw in names)
+            foreach (string? raw in names)
             {
                 string name = (raw ?? "").Trim();
                 if (name.Length == 0)

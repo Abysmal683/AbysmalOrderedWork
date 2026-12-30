@@ -57,17 +57,6 @@
   <AbysmalOrderedWork.Config.Rules.SkillTintSwatchTip>Click the swatch (left or right) to choose this stop's color. Use Reset skill capacity colors to restore defaults.</AbysmalOrderedWork.Config.Rules.SkillTintSwatchTip>
   <AbysmalOrderedWork.Config.Rules.ResetSkillTintColors>Reset skill capacity colors</AbysmalOrderedWork.Config.Rules.ResetSkillTintColors>
   <AbysmalOrderedWork.Config.Rules.ResetSkillTintColorsTip>Restore every skill capacity color to its default color.</AbysmalOrderedWork.Config.Rules.ResetSkillTintColorsTip>
-  <AbysmalOrderedWork.Config.Profiles.Info>Global JSON profiles (pending edits apply on restart):</AbysmalOrderedWork.Config.Profiles.Info>
-  <AbysmalOrderedWork.Config.Profiles.ListError>Could not list profiles: {0}</AbysmalOrderedWork.Config.Profiles.ListError>
-  <AbysmalOrderedWork.Config.Profiles.Selected>Selected {0}. Apply on next startup.</AbysmalOrderedWork.Config.Profiles.Selected>
-  <AbysmalOrderedWork.Config.Profiles.SaveAs>Save as</AbysmalOrderedWork.Config.Profiles.SaveAs>
-  <AbysmalOrderedWork.Config.Profiles.SaveCurrent>Save current as profile</AbysmalOrderedWork.Config.Profiles.SaveCurrent>
-  <AbysmalOrderedWork.Config.Profiles.SaveCurrentTip>Save the active profile as JSON.</AbysmalOrderedWork.Config.Profiles.SaveCurrentTip>
-  <AbysmalOrderedWork.Config.Profiles.WritePending>Write pending for active profile</AbysmalOrderedWork.Config.Profiles.WritePending>
-  <AbysmalOrderedWork.Config.Profiles.WritePendingTip>Write pending edits for the active profile.</AbysmalOrderedWork.Config.Profiles.WritePendingTip>
-  <AbysmalOrderedWork.Config.Profiles.WrotePending>Wrote {0}.pending.json. Apply on next startup.</AbysmalOrderedWork.Config.Profiles.WrotePending>
-  <AbysmalOrderedWork.Config.Profiles.FailedPending>Failed to write pending profile.</AbysmalOrderedWork.Config.Profiles.FailedPending>
-  <AbysmalOrderedWork.Config.Profiles.Reference>Reference: {0}</AbysmalOrderedWork.Config.Profiles.Reference>
   <AbysmalOrderedWork.Config.Order.SelectPrompt>Choose a WorkType below to compare its giver order.</AbysmalOrderedWork.Config.Order.SelectPrompt>
   <AbysmalOrderedWork.Config.Order.NotInProfile>Selected WorkType is not in the active profile.</AbysmalOrderedWork.Config.Order.NotInProfile>
   <AbysmalOrderedWork.Config.Order.Header>Giver order — {0}: origin = reference, destination = draft.</AbysmalOrderedWork.Config.Order.Header>
@@ -133,7 +122,6 @@
   <AbysmalOrderedWork.Config.SettingsTab.General>General</AbysmalOrderedWork.Config.SettingsTab.General>
   <AbysmalOrderedWork.Config.SettingsTab.ClothingEquipment>Equipment</AbysmalOrderedWork.Config.SettingsTab.ClothingEquipment>
   <AbysmalOrderedWork.Config.SettingsTab.WorkType>WorkType</AbysmalOrderedWork.Config.SettingsTab.WorkType>
-  <AbysmalOrderedWork.Config.SettingsTab.SchedulerFocus>Focus</AbysmalOrderedWork.Config.SettingsTab.SchedulerFocus>
   <AbysmalOrderedWork.Config.SettingsTab.ZonesSafeZones>Zones</AbysmalOrderedWork.Config.SettingsTab.ZonesSafeZones>
   <AbysmalOrderedWork.Config.SettingsTab.AdvancedDiagnostics>Advanced</AbysmalOrderedWork.Config.SettingsTab.AdvancedDiagnostics>
   <AbysmalOrderedWork.Config.SchedulerFocus.Section>Scheduler / Focus</AbysmalOrderedWork.Config.SchedulerFocus.Section>
@@ -147,8 +135,6 @@
   <AbysmalOrderedWork.Config.WorkTab.Priority>Priority {0} of {1} (above vanilla 4)</AbysmalOrderedWork.Config.WorkTab.Priority>
   <AbysmalOrderedWork.Config.Reset.ConfigReset>Abysmal Ordered Work config reset.</AbysmalOrderedWork.Config.Reset.ConfigReset>
   <AbysmalOrderedWork.Config.General.Unknown>unknown</AbysmalOrderedWork.Config.General.Unknown>
-  <AbysmalOrderedWork.Config.Profiles.Saved>Saved {0}.json</AbysmalOrderedWork.Config.Profiles.Saved>
-  <AbysmalOrderedWork.Config.Profiles.FailedSave>Failed to save {0}.json</AbysmalOrderedWork.Config.Profiles.FailedSave>
   <AbysmalOrderedWork.Config.General.LogCategories>Log categories (Player.log):</AbysmalOrderedWork.Config.General.LogCategories>
   <AbysmalOrderedWork.Config.General.LogWorkControl>Work Control</AbysmalOrderedWork.Config.General.LogWorkControl>
   <AbysmalOrderedWork.Config.General.LogSchedule>Schedule / focus</AbysmalOrderedWork.Config.General.LogSchedule>

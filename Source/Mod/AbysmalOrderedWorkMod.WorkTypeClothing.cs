@@ -78,9 +78,9 @@ namespace AbysmalOrderedWork
             clothingCache = next;
         }
 
-        internal void DrawWorkTypeClothingCompatibility(Listing_Standard list)
+        internal void DrawWorkTypeClothingCompatibility(Listing_Standard list, WorkTypeTabCacheKey key)
         {
-            EnsureClothingCache(BuildWorkTypeTabCacheKey(activeProfileName));
+            EnsureClothingCache(key);
             list.Label(clothingCache.Info);
             if (AutoImportRules.ShowIncludeWorkTypesOption(Settings.autoImportTagsMode))
             {

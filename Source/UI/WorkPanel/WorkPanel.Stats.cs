@@ -203,10 +203,5 @@ namespace AbysmalOrderedWork.UI
             }
             return StatDefOf.GeneralLaborSpeed;
         }
-
-        private static StatDef NamedStat(string defName)
-        {
-            return DefDatabase<StatDef>.GetNamedSilentFail(defName);
-        }
     }
 }

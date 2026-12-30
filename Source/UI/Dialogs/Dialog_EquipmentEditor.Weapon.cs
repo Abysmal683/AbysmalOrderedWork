@@ -26,60 +26,6 @@ namespace AbysmalOrderedWork.UI
             return HandGroup()?.PrimaryDefName;
         }
 
-        private void DrawWeapon(Rect area)
-        {
-            Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),
-                T("AbysmalOrderedWork.Equipment.Editor.WeaponTitle", "Weapon / Tool"));
-            if (set == null)
-            {
-                Widgets.Label(new Rect(area.x, area.y + UiSpacing.ControlHeight, area.width, UiSpacing.CompactRowHeight),
-                    T("AbysmalOrderedWork.Equipment.Editor.NoSet", "No equipment set."));
-                return;
-            }
-
-            InventoryGroup? hand = HandGroup();
-            string? primary = hand?.PrimaryDefName;
-            Rect card = new Rect(area.x, area.y + UiSpacing.ControlHeight, area.width, Mathf.Max(48f, area.height - UiSpacing.RowHeight));
-            bool hovered = Mouse.IsOver(card);
-            string label = string.IsNullOrWhiteSpace(primary)
-                ? T("AbysmalOrderedWork.Equipment.Editor.WeaponEmpty", "No primary weapon or tool")
-                : DefLabel(primary);
-            string? tooltip = hovered
-                ? (string.IsNullOrWhiteSpace(primary)
-                    ? T("AbysmalOrderedWork.Equipment.Editor.WeaponHint", "Click to choose a primary equipment item.")
-                    : BuildWeaponTooltip(primary))
-                : null;
-
-            if (Event.current.type == EventType.MouseDown && Event.current.button == 1 && card.Contains(Event.current.mousePosition))
-            {
-                if (hand != null)
-                {
-                    EquipmentSetEditing.RemoveInventoryGroup(set, hand.Id);
-                }
-                ClearWeaponContextAfterRemoval();
-                dirty = true;
-                Event.current.Use();
-                return;
-            }
-
-            if (UiCard.Draw(card, label,
-                string.IsNullOrWhiteSpace(primary)
-                    ? T("AbysmalOrderedWork.Equipment.Editor.WeaponHint", "Click to choose a primary equipment item.")
-                    : T("AbysmalOrderedWork.Equipment.Editor.WeaponPrimary", "Primary equipment"),
-                weaponPicker,
-                string.IsNullOrWhiteSpace(primary) ? null : ApparelIconResolver.IconOf(primary),
-                tooltip))
-            {
-                EquipmentEntry? weaponEntry = hand == null
-                    ? null
-                    : set.ExecutionOrder?.FirstOrDefault(entry =>
-                        entry != null && entry.Kind == EquipmentEntryKind.InventoryGroup
-                        && string.Equals(entry.GroupId, hand.Id, StringComparison.Ordinal));
-                ToggleWeaponContext(weaponEntry, primary);
-                Event.current.Use();
-            }
-        }
-
         private void DrawWeaponCandidates(Rect area)
         {
             Widgets.Label(new Rect(area.x, area.y, area.width, UiSpacing.CompactRowHeight),

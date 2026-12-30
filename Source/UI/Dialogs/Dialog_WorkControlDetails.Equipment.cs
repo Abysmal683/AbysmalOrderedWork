@@ -17,7 +17,6 @@ namespace AbysmalOrderedWork.UI
     public partial class Dialog_WorkControlDetails
     {
         private string? selectedEquipmentSetId;
-        private Vector2 equipmentLeftScroll;
         private Vector2 equipmentRightScroll;
         private Vector2 equipmentOverrideScroll;
         private readonly object setsScrollOwner = new object();
@@ -39,7 +38,6 @@ namespace AbysmalOrderedWork.UI
         private void ResetEquipmentViewState()
         {
             selectedEquipmentSetId = null;
-            equipmentLeftScroll = Vector2.zero;
             equipmentRightScroll = Vector2.zero;
             equipmentOverrideScroll = Vector2.zero;
             assignedSetDrag.Cancel();

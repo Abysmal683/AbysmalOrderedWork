@@ -1385,7 +1385,7 @@ namespace AbysmalOrderedWork.Tests
 
             string rulesTab = File.ReadAllText(rulesTabPath);
             Assert(rulesTab.IndexOf("SettingsTabs.WorkTypeClothingSection", StringComparison.Ordinal) >= 0
-                    && rulesTab.IndexOf("DrawWorkTypeClothingCompatibility(list)",
+                    && rulesTab.IndexOf("DrawWorkTypeClothingCompatibility(list, workTypeKey)",
                         StringComparison.Ordinal) >= 0,
                 "WorkType tab draws the clothing compatibility section");
 
@@ -1600,7 +1600,7 @@ namespace AbysmalOrderedWork.Tests
                 "General tab has no combined auto-import section");
             Assert(rulesTab.IndexOf("SettingsTabs.WorkTypeClothingSection",
                         StringComparison.Ordinal) >= 0
-                    && rulesTab.IndexOf("DrawWorkTypeClothingCompatibility(list)",
+                    && rulesTab.IndexOf("DrawWorkTypeClothingCompatibility(list, workTypeKey)",
                         StringComparison.Ordinal) >= 0,
                 "WorkType clothing template stays in the WorkType tab");
 
@@ -2395,7 +2395,7 @@ namespace AbysmalOrderedWork.Tests
 
             Assert(rulesTab.IndexOf("SettingsTabs.WorkTypeClothingSection",
                         StringComparison.Ordinal) >= 0
-                    && rulesTab.IndexOf("DrawWorkTypeClothingCompatibility(list)",
+                    && rulesTab.IndexOf("DrawWorkTypeClothingCompatibility(list, workTypeKey)",
                         StringComparison.Ordinal) >= 0
                     && rulesTab.IndexOf("AbysmalOrderedWork.Config.Rules.WorkTypeClothingSection",
                         StringComparison.Ordinal) >= 0

@@ -13,7 +13,6 @@ namespace AbysmalOrderedWork.UI
 
         private bool weaponPicker => context.IsWeapon;
         private bool inventoryPicker => context.IsInventory;
-        private string? selectedGlobalEntryKey => context.GlobalEntryKey;
         private bool addedGlobal => context.AddedGlobal;
 
         private void ResetContextForSetLoad()
@@ -54,12 +53,6 @@ namespace AbysmalOrderedWork.UI
             selectedCells.Clear();
             context.SelectInventory(entry?.Key);
             metadataState.SelectedDefName = metadataDefName;
-        }
-
-        private void ToggleInventoryContext()
-        {
-            context.ToggleInventory();
-            inventorySearch = "";
         }
 
         private void EnterGlobalEntryContext(EquipmentEntry entry)

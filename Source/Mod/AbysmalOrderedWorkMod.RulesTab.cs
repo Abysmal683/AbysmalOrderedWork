@@ -18,7 +18,6 @@ namespace AbysmalOrderedWork
     {
         private sealed class PinRowCache
         {
-            public string Id = "";
             public string Label = "";
             public string Tooltip = "";
         }
@@ -91,7 +90,7 @@ namespace AbysmalOrderedWork
                 ConfigText("AbysmalOrderedWork.Config.Rules.WorkTypeClothingSection",
                     "WorkTypes and clothing")))
             {
-                DrawWorkTypeClothingCompatibility(list);
+                DrawWorkTypeClothingCompatibility(list, workTypeKey);
             }
             list.Gap(UiSpacing.MediumLarge);
 
@@ -333,7 +332,6 @@ namespace AbysmalOrderedWork
                 WorkTypeDef pin = DefDatabase<WorkTypeDef>.GetNamedSilentFail(id);
                 pinCacheRows.Add(new PinRowCache
                 {
-                    Id = id,
                     Label = (i + 1) + ". " + (pin != null ? pin.labelShort : id),
                     Tooltip = WorkTypeTooltip(id)
                 });

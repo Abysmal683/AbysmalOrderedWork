@@ -22,11 +22,6 @@ namespace AbysmalOrderedWork.UI
                 : "—";
         }
 
-        private static string ApparelDetails(Apparel apparel)
-        {
-            return ThingDetails(apparel);
-        }
-
         private static string ThingDetails(Thing thing)
         {
             List<string> parts = new List<string>();

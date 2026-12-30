@@ -189,8 +189,6 @@
   <AbysmalOrderedWork.Presets.SaveRowHint>Haz clic para usar este nombre; doble clic o Sobrescribir para reemplazarlo.</AbysmalOrderedWork.Presets.SaveRowHint>
   <AbysmalOrderedWork.Presets.DeleteConfirmName>¿Eliminar '{0}'?</AbysmalOrderedWork.Presets.DeleteConfirmName>
   <AbysmalOrderedWork.Presets.Empty>No hay preajustes guardados.</AbysmalOrderedWork.Presets.Empty>
-  <AbysmalOrderedWork.Profiles.Empty>No hay perfiles guardados.</AbysmalOrderedWork.Profiles.Empty>
-  <AbysmalOrderedWork.Profiles.Active>Perfil activo: {0}</AbysmalOrderedWork.Profiles.Active>
   <AbysmalOrderedWork.Schedule.BrushTip>Pincel de horario activo. Haz clic o arrastra sobre una celda para pintar esta asignación.</AbysmalOrderedWork.Schedule.BrushTip>
   <AbysmalOrderedWork.Schedule.ClickPaint>Haz clic para pintar </AbysmalOrderedWork.Schedule.ClickPaint>
   <AbysmalOrderedWork.Schedule.NoAssignment>Sin definiciones de asignación</AbysmalOrderedWork.Schedule.NoAssignment>
@@ -615,10 +613,6 @@
   <AbysmalOrderedWork.Equipment.Editor.AvailableFallback>Sería alternativa</AbysmalOrderedWork.Equipment.Editor.AvailableFallback>
   <AbysmalOrderedWork.Equipment.Editor.AvailableBlocked>Bloqueado por el set actual</AbysmalOrderedWork.Equipment.Editor.AvailableBlocked>
   <AbysmalOrderedWork.Equipment.Editor.GroupDone>Ya está agrupado por prenda principal.</AbysmalOrderedWork.Equipment.Editor.GroupDone>
-  <AbysmalOrderedWork.Equipment.Editor.WeaponTitle>Arma / Herramienta</AbysmalOrderedWork.Equipment.Editor.WeaponTitle>
-  <AbysmalOrderedWork.Equipment.Editor.WeaponEmpty>Sin arma o herramienta principal</AbysmalOrderedWork.Equipment.Editor.WeaponEmpty>
-  <AbysmalOrderedWork.Equipment.Editor.WeaponHint>Elige un equipo principal.</AbysmalOrderedWork.Equipment.Editor.WeaponHint>
-  <AbysmalOrderedWork.Equipment.Editor.WeaponPrimary>Equipo principal</AbysmalOrderedWork.Equipment.Editor.WeaponPrimary>
   <AbysmalOrderedWork.Equipment.Editor.WeaponCandidates>Elegir arma / herramienta</AbysmalOrderedWork.Equipment.Editor.WeaponCandidates>
   <AbysmalOrderedWork.Equipment.Editor.WeaponSearchTip>Buscar armas y herramientas.</AbysmalOrderedWork.Equipment.Editor.WeaponSearchTip>
   <AbysmalOrderedWork.Equipment.Editor.WeaponTooltipChoose>Click para elegir este equipo principal.</AbysmalOrderedWork.Equipment.Editor.WeaponTooltipChoose>

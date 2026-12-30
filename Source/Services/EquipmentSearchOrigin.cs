@@ -14,20 +14,14 @@ namespace AbysmalOrderedWork.Services
     /// </summary>
     internal sealed class EquipmentSearchOrigin
     {
-        public IntVec3 PawnCenter { get; }
-        public IntVec3 TargetCenter { get; }
         public IReadOnlyList<IntVec3> Centers { get; }
         public int Radius { get; }
-        public bool WholeMap { get; }
         private readonly HashSet<IntVec3>? areaCells;
 
         private EquipmentSearchOrigin(Map map, IntVec3 pawnCenter, IntVec3 targetCenter,
             int radius, bool wholeMap, IReadOnlyCollection<IntVec3>? routeCorridor)
         {
-            PawnCenter = pawnCenter;
-            TargetCenter = targetCenter;
             Radius = Math.Max(1, radius);
-            WholeMap = wholeMap;
             Centers = pawnCenter == targetCenter
                 ? new[] { pawnCenter }
                 : new[] { pawnCenter, targetCenter };
@@ -42,11 +36,8 @@ namespace AbysmalOrderedWork.Services
             IReadOnlyList<int> radii, IntVec3 pawnCenter, IntVec3 targetCenter,
             bool wholeMap, IReadOnlyCollection<IntVec3>? routeCorridor)
         {
-            PawnCenter = pawnCenter;
-            TargetCenter = targetCenter;
             Centers = centers;
             Radius = radii.Count > 0 ? Math.Max(1, radii[0]) : 1;
-            WholeMap = wholeMap;
             if (wholeMap)
             {
                 areaCells = null;

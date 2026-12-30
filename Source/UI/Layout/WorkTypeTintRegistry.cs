@@ -45,11 +45,6 @@ namespace AbysmalOrderedWork.UI.Layout
             return ToColor(palette.Get(stop));
         }
 
-        internal static Color GetDefaultColor(int stop)
-        {
-            return ToColor(SkillTintRules.Default(stop));
-        }
-
         internal static Color Evaluate(int level, int maxLevel, int passion,
             int minLevel = WorkTypeTint.DefaultMinLevel,
             int maxPassion = WorkTypeTint.DefaultMaxPassion)

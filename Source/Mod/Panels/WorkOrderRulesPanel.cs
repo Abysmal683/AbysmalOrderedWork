@@ -38,7 +38,6 @@ namespace AbysmalOrderedWork
 
         private sealed class WorkTypeRowCache
         {
-            public string DefName = "";
             public WorkTypeDef? Type;
             public string BaseLabel = "";
             public string Tooltip = "";
@@ -462,7 +461,7 @@ namespace AbysmalOrderedWork
                 {
                     continue;
                 }
-                WorkTypeRowCache row = new WorkTypeRowCache { DefName = defName };
+                WorkTypeRowCache row = new WorkTypeRowCache();
                 WorkTypeDef? type = DefDatabase<WorkTypeDef>.GetNamedSilentFail(defName);
                 row.Type = type;
                 row.BaseLabel = type != null ? type.labelShort : defName;
